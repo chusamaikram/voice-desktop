@@ -1,5 +1,5 @@
-/** Number of bars in the pill waveform (~1.1 s of history at 25 levels/s). */
-export const WAVE_BARS = 28;
+/** Number of bars in the pill waveform (~0.9 s of history at 25 levels/s). */
+export const WAVE_BARS = 22;
 
 export const emptyWave = (): number[] => Array.from({ length: WAVE_BARS }, () => 0);
 

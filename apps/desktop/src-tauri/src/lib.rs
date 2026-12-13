@@ -10,7 +10,7 @@ use serde::Serialize;
 use settings::Settings;
 use state::{can_transition, Phase};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
@@ -47,6 +47,8 @@ struct AppState {
     target_window: Mutex<Option<isize>>,
     /// Shortcut physically held (push-to-talk). Typing waits while true.
     key_held: Arc<AtomicBool>,
+    /// Bumped on every pill move; only the last move in a burst is saved.
+    move_gen: AtomicU64,
 }
 
 #[derive(Clone, Serialize)]
@@ -396,6 +398,11 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<Settings, String>
     settings.validate()?;
     let st = app.state::<AppState>();
     let old = lock(&st.settings).clone();
+    // The pill position is owned by Rust (drag events), never by the UI form.
+    let settings = Settings {
+        indicator_position: old.indicator_position,
+        ..settings
+    };
     // Always (re)register: the shortcut may be paused while the UI records keys.
     if let Err(e) = register_shortcut(&app, &settings.shortcut) {
         let _ = register_shortcut(&app, &old.shortcut);
@@ -423,8 +430,26 @@ fn resume_shortcut(app: AppHandle) -> Result<(), String> {
 
 // ---------- setup ----------
 
+/// Remembers where the user dragged the pill; saves after the drag settles.
+fn remember_indicator_position(app: &AppHandle, pos: PhysicalPosition<i32>) {
+    let st = app.state::<AppState>();
+    lock(&st.settings).indicator_position = Some([pos.x, pos.y]);
+    let gen = st.move_gen.fetch_add(1, Ordering::SeqCst) + 1;
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        let st = app.state::<AppState>();
+        if st.move_gen.load(Ordering::SeqCst) == gen {
+            let settings = lock(&st.settings).clone();
+            if let Err(e) = settings.save(&st.settings_path) {
+                eprintln!("[settings] couldn't save pill position: {e}");
+            }
+        }
+    });
+}
+
 fn create_indicator(app: &AppHandle) -> tauri::Result<()> {
-    let (w, h) = (360.0, 76.0);
+    let (w, h) = (280.0, 52.0);
     let win = WebviewWindowBuilder::new(
         app,
         "indicator",
@@ -438,16 +463,37 @@ fn create_indicator(app: &AppHandle) -> tauri::Result<()> {
     .always_on_top(true)
     .skip_taskbar(true)
     .resizable(false)
+    .maximizable(false)
+    .minimizable(false)
     .focused(false)
     .focusable(false)
     .visible(false)
     .build()?;
-    if let Some(m) = win.primary_monitor()? {
+    // Restore the spot the user dragged it to, if that screen still exists.
+    let saved = lock(&app.state::<AppState>().settings).indicator_position;
+    let monitors: Vec<settings::Rect> = win
+        .available_monitors()?
+        .iter()
+        .map(|m| {
+            (
+                m.position().x,
+                m.position().y,
+                m.size().width,
+                m.size().height,
+            )
+        })
+        .collect();
+    let size = win.outer_size()?;
+    if let Some(p) =
+        saved.filter(|&p| settings::position_visible(p, (size.width, size.height), &monitors))
+    {
+        win.set_position(PhysicalPosition::new(p[0], p[1]))?;
+    } else if let Some(m) = win.primary_monitor()? {
         let scale = m.scale_factor();
-        let size = m.size();
-        let pos = m.position();
-        let x = pos.x + (size.width as i32 - (w * scale) as i32) / 2;
-        let y = pos.y + size.height as i32 - ((h + 96.0) * scale) as i32;
+        let msize = m.size();
+        let mpos = m.position();
+        let x = mpos.x + (msize.width as i32 - (w * scale) as i32) / 2;
+        let y = mpos.y + msize.height as i32 - ((h + 80.0) * scale) as i32;
         win.set_position(PhysicalPosition::new(x, y))?;
     }
     Ok(())
@@ -496,6 +542,7 @@ pub fn run() {
                 last_result: Mutex::new(None),
                 target_window: Mutex::new(None),
                 key_held: Arc::new(AtomicBool::new(false)),
+                move_gen: AtomicU64::new(0),
             });
             if let Err(e) = register_shortcut(&handle, &settings.shortcut) {
                 eprintln!("[shortcut] {e}");
@@ -504,14 +551,16 @@ pub fn run() {
             create_tray(&handle)?;
             Ok(())
         })
-        .on_window_event(|window, event| {
+        .on_window_event(|window, event| match event {
             // Closing the main window keeps the app running in the tray.
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
+            tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
+                api.prevent_close();
+                let _ = window.hide();
             }
+            tauri::WindowEvent::Moved(pos) if window.label() == "indicator" => {
+                remember_indicator_position(window.app_handle(), *pos);
+            }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             get_snapshot,

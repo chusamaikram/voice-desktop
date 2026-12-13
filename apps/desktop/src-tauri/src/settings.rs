@@ -21,6 +21,23 @@ pub struct Settings {
     pub style: String,
     pub language: String,
     pub server_url: String,
+    /// Where the user dragged the recording pill (physical px). None = default.
+    pub indicator_position: Option<[i32; 2]>,
+}
+
+/// A monitor rectangle in physical pixels: x, y, width, height.
+pub type Rect = (i32, i32, u32, u32);
+
+/// True if enough of a window at `pos` with `size` is on some monitor to be
+/// seen and grabbed (guards against a saved spot on an unplugged screen).
+pub fn position_visible(pos: [i32; 2], size: (u32, u32), monitors: &[Rect]) -> bool {
+    const MIN_VISIBLE: i32 = 40;
+    let (w, h) = (size.0 as i32, size.1 as i32);
+    monitors.iter().any(|&(mx, my, mw, mh)| {
+        let overlap_w = (pos[0] + w).min(mx + mw as i32) - pos[0].max(mx);
+        let overlap_h = (pos[1] + h).min(my + mh as i32) - pos[1].max(my);
+        overlap_w >= MIN_VISIBLE && overlap_h >= MIN_VISIBLE.min(h)
+    })
 }
 
 impl Default for Settings {
@@ -32,6 +49,7 @@ impl Default for Settings {
             language: "en".into(),
             server_url: std::env::var("VOICE_SERVER_URL")
                 .unwrap_or_else(|_| "http://127.0.0.1:3000".into()),
+            indicator_position: None,
         }
     }
 }
@@ -87,6 +105,17 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_pill_position_must_be_on_a_monitor() {
+        let screens = [(0, 0, 1920, 1080), (1920, 0, 2560, 1440)];
+        let pill = (280, 52);
+        assert!(position_visible([800, 900], pill, &screens));
+        assert!(position_visible([3000, 100], pill, &screens)); // second screen
+        assert!(position_visible([1900, 500], pill, &screens)); // straddles both
+        assert!(!position_visible([-5000, 0], pill, &screens)); // unplugged screen
+        assert!(!position_visible([1900, 1070], pill, &screens[..1])); // barely visible corner
+    }
 
     #[test]
     fn defaults_are_valid_and_instant() {
