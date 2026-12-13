@@ -1,5 +1,6 @@
 //! Non-secret user preferences, persisted as JSON in the app config dir.
-//! The server token is NOT stored here: it comes from VOICE_API_TOKEN.
+//! No secrets here: the sign-in session lives in Windows Credential Manager
+//! (secure_store.rs); VOICE_API_TOKEN is a dev-only fallback.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;

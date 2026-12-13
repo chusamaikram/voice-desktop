@@ -1,20 +1,29 @@
 import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { Account } from './Account';
+import { useAuth } from './hooks/useAuth';
 import { useDictation } from './hooks/useDictation';
 import { isBusy, isCapturing, PHASE_LABEL, pushHistory } from './lib/format';
 import { prettyShortcut } from './lib/shortcut';
+import { getSupabase } from './lib/supabase';
 import { ShortcutRecorder } from './ShortcutRecorder';
+import { SignIn } from './SignIn';
 import { STYLES, type ResultPayload, type Settings, type Style } from './types';
 
 export function App() {
   const { snapshot, setSnapshot, phase, message, partial, lastResult, resultSeq } = useDictation();
   const [history, setHistory] = useState<ResultPayload[]>([]);
+  const auth = useAuth();
+  const supabase = getSupabase();
 
   useEffect(() => {
     if (resultSeq > 0 && lastResult) setHistory((h) => pushHistory(h, lastResult));
   }, [resultSeq, lastResult]);
 
-  if (!snapshot) return <div className="p-6 text-white/50">Loading…</div>;
+  if (!snapshot || auth.status === 'loading') {
+    return <div className="p-6 text-white/50">Loading…</div>;
+  }
+  if (auth.status === 'signed_out' && supabase) return <SignIn supabase={supabase} />;
   const settings = snapshot.settings;
 
   const save = async (next: Settings) => {
@@ -31,10 +40,20 @@ export function App() {
         <StatusPill phase={phase} />
       </header>
 
-      {!snapshot.tokenConfigured && (
+      {auth.status === 'disabled' && !snapshot.tokenConfigured && (
         <Banner tone="warn">
-          No server token. Set <code>VOICE_API_TOKEN</code> in the environment and restart.
+          Sign-in isn't configured. Set <code>VITE_SUPABASE_URL</code> and{' '}
+          <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>, or <code>VOICE_API_TOKEN</code> for local
+          development.
         </Banner>
+      )}
+      {auth.status === 'signed_in' && supabase && (
+        <Account
+          supabase={supabase}
+          session={auth.session}
+          serverUrl={settings.serverUrl}
+          refreshKey={resultSeq}
+        />
       )}
       {phase === 'error' && message && <Banner tone="error">{message}</Banner>}
 

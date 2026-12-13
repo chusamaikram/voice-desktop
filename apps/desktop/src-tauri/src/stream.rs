@@ -187,12 +187,29 @@ pub async fn run(
 fn connect_error(e: &tokio_tungstenite::tungstenite::Error) -> String {
     use tokio_tungstenite::tungstenite::Error as E;
     match e {
-        E::Http(resp) if resp.status() == 401 => {
-            "Server rejected the app token (VOICE_API_TOKEN).".into()
+        E::Http(resp) => {
+            let code = resp
+                .body()
+                .as_ref()
+                .and_then(|b| serde_json::from_slice::<serde_json::Value>(b).ok())
+                .and_then(|v| v.get("error")?.as_str().map(str::to_owned));
+            http_error_message(resp.status().as_u16(), code.as_deref())
         }
-        E::Http(resp) if resp.status() == 429 => "Too many requests. Wait a moment.".into(),
-        E::Http(resp) => format!("Server error (HTTP {}).", resp.status().as_u16()),
         _ => "Can't reach the voice server. Is it running?".into(),
+    }
+}
+
+/// User-facing text for a rejected connection (server sends {"error": code}).
+fn http_error_message(status: u16, code: Option<&str>) -> String {
+    match (status, code) {
+        (401, _) => "Your session expired. Open Voice and sign in again.".into(),
+        (403, _) => "This account is disabled. Contact support.".into(),
+        (429, Some("quota_exceeded")) => {
+            "You've used today's dictation minutes. They reset at 00:00 UTC.".into()
+        }
+        (429, Some("busy")) => "Another dictation is still finishing. Try again.".into(),
+        (429, _) => "Too many requests. Wait a moment.".into(),
+        _ => format!("Server error (HTTP {status})."),
     }
 }
 
@@ -203,6 +220,16 @@ fn send_error(_: tokio_tungstenite::tungstenite::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejected_connections_get_clear_messages() {
+        assert!(http_error_message(401, Some("unauthorized")).contains("sign in"));
+        assert!(http_error_message(403, None).contains("disabled"));
+        assert!(http_error_message(429, Some("quota_exceeded")).contains("minutes"));
+        assert!(http_error_message(429, Some("busy")).contains("finishing"));
+        assert!(http_error_message(429, None).contains("Too many"));
+        assert_eq!(http_error_message(502, None), "Server error (HTTP 502).");
+    }
 
     #[test]
     fn builds_stream_urls() {
