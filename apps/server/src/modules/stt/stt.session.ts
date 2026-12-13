@@ -1,8 +1,8 @@
 import type { FastifyBaseLogger } from 'fastify';
-import { EnhanceError, type Enhancer } from '../llm/groq.js';
-import { isEnhanceStyle, type EnhanceStyle } from '../llm/prompts.js';
-import { TranscriptAssembler } from './assembler.js';
-import type { SttUpstream, SttUpstreamFactory } from './types.js';
+import { EnhanceError, type Enhancer } from '../enhance/enhance.types.js';
+import { isEnhanceStyle, type EnhanceStyle } from '../enhance/prompts.js';
+import { TranscriptAssembler } from './transcript-assembler.js';
+import type { SttUpstream, SttUpstreamFactory } from './stt.types.js';
 
 /**
  * Wire protocol, desktop <-> server (one WebSocket per dictation):

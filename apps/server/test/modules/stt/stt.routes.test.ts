@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { buildApp } from '../src/app.js';
-import { EnhanceError, type Enhancer } from '../src/llm/groq.js';
-import { collector, FakeUpstream, TOKEN } from './helpers.js';
+import { buildApp } from '../../../src/app.js';
+import { EnhanceError, type Enhancer } from '../../../src/modules/enhance/enhance.types.js';
+import { collector, FakeUpstream, TOKEN } from '../../helpers/index.js';
 
 let app: FastifyInstance | null = null;
 
@@ -26,15 +26,6 @@ const start = (extra: Record<string, unknown> = {}) =>
 afterEach(async () => {
   await app?.close();
   app = null;
-});
-
-describe('health', () => {
-  it('is public and ok', async () => {
-    const a = await makeApp(new FakeUpstream());
-    const res = await a.inject({ method: 'GET', url: '/v1/health' });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ status: 'ok' });
-  });
 });
 
 describe('stt stream auth', () => {

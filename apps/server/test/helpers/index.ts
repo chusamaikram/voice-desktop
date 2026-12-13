@@ -1,4 +1,8 @@
-import type { SttUpstreamFactory, UpstreamHandlers, UpstreamOptions } from '../src/stt/types.js';
+import type {
+  SttUpstreamFactory,
+  UpstreamHandlers,
+  UpstreamOptions,
+} from '../../src/modules/stt/stt.types.js';
 
 export const TOKEN = 'test-token-0123456789abcdefghij';
 

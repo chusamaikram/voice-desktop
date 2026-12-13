@@ -1,4 +1,4 @@
-import type { TranscriptSegment } from './types.js';
+import type { TranscriptSegment } from './stt.types.js';
 
 /** Joins Deepgram final segments plus the latest interim into display text. */
 export class TranscriptAssembler {

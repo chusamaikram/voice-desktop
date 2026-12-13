@@ -1,5 +1,5 @@
 import WebSocket from 'ws';
-import type { SttUpstream, SttUpstreamFactory, TranscriptSegment } from './types.js';
+import type { SttUpstream, SttUpstreamFactory, TranscriptSegment } from './stt.types.js';
 
 // Docs (verified 2026-12-13):
 //   https://developers.deepgram.com/reference/speech-to-text/listen-streaming
