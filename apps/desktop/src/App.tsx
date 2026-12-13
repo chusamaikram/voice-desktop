@@ -3,35 +3,70 @@ import { invoke } from '@tauri-apps/api/core';
 import { Account } from './Account';
 import { useAuth } from './hooks/useAuth';
 import { useDictation } from './hooks/useDictation';
+import { useRemote } from './hooks/useRemote';
+import type { Me } from './lib/auth';
 import { isBusy, isCapturing, PHASE_LABEL, pushHistory } from './lib/format';
+import { offeredStyles, resolvePrefs, samePrefs, type Prefs, type RemoteConfig } from './lib/prefs';
 import { prettyShortcut } from './lib/shortcut';
 import { getSupabase } from './lib/supabase';
 import { ShortcutRecorder } from './ShortcutRecorder';
 import { SignIn } from './SignIn';
-import { STYLES, type ResultPayload, type Settings, type Style } from './types';
+import type { ResultPayload, Settings, Style } from './types';
+
+const STYLE_LABELS: Record<Style, string> = {
+  natural: 'Natural',
+  professional: 'Professional',
+  casual: 'Casual',
+  email: 'Email',
+};
 
 export function App() {
   const { snapshot, setSnapshot, phase, message, partial, lastResult, resultSeq } = useDictation();
   const [history, setHistory] = useState<ResultPayload[]>([]);
+  const [notes, setNotes] = useState<string[]>([]);
   const auth = useAuth();
   const supabase = getSupabase();
+  const token = auth.status === 'signed_in' ? auth.session.access_token : null;
+  const serverUrl = snapshot?.serverUrl ?? '';
+  const me = useRemote<Me>(serverUrl, '/v1/me', token, resultSeq);
+  const remote = useRemote<RemoteConfig>(serverUrl, '/v1/config', token, resultSeq);
+  const config = remote.data;
 
   useEffect(() => {
     if (resultSeq > 0 && lastResult) setHistory((h) => pushHistory(h, lastResult));
   }, [resultSeq, lastResult]);
 
-  if (!snapshot || auth.status === 'loading') {
+  // Keep saved preferences inside what the admin allows (and apply the
+  // admin's defaults on first run).
+  const settings = snapshot?.settings;
+  useEffect(() => {
+    if (!settings || !config) return;
+    const { prefs, notes: changed } = resolvePrefs(settings, config);
+    if (changed.length) setNotes(changed);
+    if (samePrefs(prefs, settings)) return;
+    void invoke<Settings>('save_settings', { settings: { ...settings, ...prefs } }).then((saved) =>
+      setSnapshot((s) => (s ? { ...s, settings: saved } : s)),
+    );
+  }, [settings, config, setSnapshot]);
+
+  if (!snapshot || !settings || auth.status === 'loading') {
     return <div className="p-6 text-white/50">Loading…</div>;
   }
   if (auth.status === 'signed_out' && supabase) return <SignIn supabase={supabase} />;
-  const settings = snapshot.settings;
 
   const save = async (next: Settings) => {
     const saved = await invoke<Settings>('save_settings', { settings: next });
     setSnapshot({ ...snapshot, settings: saved });
   };
+  const choose = (p: Partial<Prefs>) => {
+    setNotes([]);
+    void save({ ...settings, ...p, customized: true });
+  };
 
   const capturing = isCapturing(phase);
+  const enhanceAllowed = config ? config.enhance.enabled : true;
+  const styles = offeredStyles(config);
+  const languages = config?.languages ?? [{ code: settings.language, label: settings.language }];
 
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto p-5">
@@ -42,20 +77,27 @@ export function App() {
 
       {auth.status === 'disabled' && !snapshot.tokenConfigured && (
         <Banner tone="warn">
-          Sign-in isn't configured. Set <code>VITE_SUPABASE_URL</code> and{' '}
-          <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>, or <code>VOICE_API_TOKEN</code> for local
-          development.
+          Sign-in isn&apos;t set up in this build. Please install the official Voice app.
         </Banner>
       )}
       {auth.status === 'signed_in' && supabase && (
         <Account
           supabase={supabase}
           session={auth.session}
-          serverUrl={settings.serverUrl}
-          refreshKey={resultSeq}
+          me={me.data}
+          failed={me.failed}
+          onRetry={() => {
+            me.reload();
+            remote.reload();
+          }}
         />
       )}
       {phase === 'error' && message && <Banner tone="error">{message}</Banner>}
+      {notes.map((n) => (
+        <Banner key={n} tone="warn">
+          {n}
+        </Banner>
+      ))}
 
       <section className="flex flex-col items-center gap-3 rounded-2xl bg-white/[0.03] p-5">
         <button
@@ -83,42 +125,59 @@ export function App() {
       </section>
 
       <section className="grid gap-3 rounded-2xl bg-white/[0.03] p-4">
-        <Label text="Mode">
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-black/30 p-1">
-            {(['instant', 'enhanced'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => void save({ ...settings, mode: m })}
-                className={`rounded-md py-1.5 text-sm capitalize ${
-                  settings.mode === m ? 'bg-indigo-600 text-white' : 'text-white/60'
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        </Label>
-        {settings.mode === 'enhanced' && (
+        <h2 className="text-sm font-medium text-white/70">Preferences</h2>
+        {enhanceAllowed && (
+          <Label text="Mode">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-black/30 p-1">
+              {(['instant', 'enhanced'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={settings.mode === m}
+                  onClick={() => choose({ mode: m })}
+                  className={`rounded-md py-1.5 text-sm capitalize ${
+                    settings.mode === m ? 'bg-indigo-600 text-white' : 'text-white/60'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </Label>
+        )}
+        {enhanceAllowed && settings.mode === 'enhanced' && styles.length > 0 && (
           <Label text="Style">
             <select
               value={settings.style}
-              onChange={(e) => void save({ ...settings, style: e.target.value as Style })}
-              className="w-full rounded-lg bg-black/30 px-3 py-2 text-sm capitalize"
+              onChange={(e) => choose({ style: e.target.value as Style })}
+              className="w-full rounded-lg bg-black/30 px-3 py-2 text-sm"
             >
-              {STYLES.map((s) => (
+              {styles.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {STYLE_LABELS[s]}
                 </option>
               ))}
             </select>
           </Label>
         )}
+        <Label text="Language">
+          <select
+            value={settings.language}
+            disabled={!config}
+            onChange={(e) => choose({ language: e.target.value })}
+            className="w-full rounded-lg bg-black/30 px-3 py-2 text-sm disabled:opacity-60"
+          >
+            {languages.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </Label>
         <ShortcutRecorder
           value={settings.shortcut}
           onSave={(accel) => save({ ...settings, shortcut: accel })}
         />
-        <SettingsForm settings={settings} onSave={save} />
       </section>
 
       {lastResult && !lastResult.inserted && phase === 'error' && (
@@ -139,69 +198,6 @@ export function App() {
       </section>
     </div>
   );
-}
-
-function SettingsForm({
-  settings,
-  onSave,
-}: {
-  settings: Settings;
-  onSave: (s: Settings) => Promise<void>;
-}) {
-  const [draft, setDraft] = useState(settings);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  const dirty = draft.language !== settings.language || draft.serverUrl !== settings.serverUrl;
-
-  const submit = async () => {
-    setError(null);
-    try {
-      await onSave({ ...settings, ...pick(draft) });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 1500);
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-
-  return (
-    <div className="grid gap-3">
-      <div className="grid grid-cols-[90px_1fr] gap-3">
-        <Label text="Language">
-          <input
-            value={draft.language}
-            onChange={(e) => setDraft({ ...draft, language: e.target.value })}
-            className="w-full rounded-lg bg-black/30 px-3 py-2 text-sm"
-            placeholder="en"
-          />
-        </Label>
-        <Label text="Server">
-          <input
-            value={draft.serverUrl}
-            onChange={(e) => setDraft({ ...draft, serverUrl: e.target.value })}
-            className="w-full rounded-lg bg-black/30 px-3 py-2 text-sm"
-          />
-        </Label>
-      </div>
-      {error && <p className="text-xs text-red-400">{error}</p>}
-      <button
-        type="button"
-        disabled={!dirty}
-        onClick={() => void submit()}
-        className="rounded-lg bg-white/10 py-2 text-sm hover:bg-white/15 disabled:opacity-40"
-      >
-        {saved ? 'Saved' : 'Save settings'}
-      </button>
-    </div>
-  );
-}
-
-function pick(s: Settings) {
-  return {
-    language: s.language.trim(),
-    serverUrl: s.serverUrl.trim(),
-  };
 }
 
 function HistoryItem({ item }: { item: ResultPayload }) {

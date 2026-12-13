@@ -35,6 +35,7 @@ New module `modules/config/` (repository → service → routes):
 - `GET /v1/admin/config`, `PATCH /v1/admin/config` (admin only, same guards as the other admin routes). PATCH accepts only the fields above. Every change writes an audit log line with ids only.
 
 Enforcement moves to config:
+
 - Daily quota comes from config instead of env.
 - A dictation start with a disabled language gets `bad_request`.
 - If enhancement is off or the style is disabled, the dictation still works but returns raw text with a warning.
@@ -42,6 +43,7 @@ Enforcement moves to config:
 ## Dashboard
 
 New **Settings** page:
+
 - Limits: Free and Pro minutes per day.
 - Languages: checkboxes with labels.
 - Enhanced mode: toggle plus style checkboxes.
@@ -52,18 +54,22 @@ It shows a summary of changes before saving, and the server's validation errors 
 ## Desktop
 
 **Removed:**
+
 - The Server URL field and the "Save settings" button.
 - `serverUrl` from saved settings. Old `settings.json` files still load; the field is ignored.
 
 **Server URL:**
+
 - Baked in at build time (`VOICE_SERVER_URL` at compile time; local builds default to `http://127.0.0.1:3000`).
 - A runtime env override stays for development only.
 
 **Account card:**
+
 - Email, plan badge, a usage bar ("12 of 30 min used today") and the reset time.
 - Retries if loading fails, and refreshes on window focus and after each dictation. This fixes the "… Plan" stuck state.
 
 **Preferences:**
+
 - Mode: Enhanced is hidden when the admin turns it off.
 - Style: only enabled styles.
 - Language: a dropdown with names, enabled ones only.

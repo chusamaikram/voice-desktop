@@ -110,8 +110,7 @@ cd apps/desktop/src-tauri; cargo run
 
 Sign in with your email: Voice sends a one-time code (see Supabase setup). The session is kept in Windows Credential Manager, so you stay signed in. Dev without Supabase: set `$env:VOICE_API_TOKEN` to the server's `APP_API_TOKEN` before `cargo run` and leave the `VITE_SUPABASE_*` values unset.
 
-Optional: `$env:VOICE_SERVER_URL = "https://your-server.onrender.com"` (default
-`http://127.0.0.1:3000`; also editable in the app).
+Server address: users can't change it. A release build uses `VOICE_SERVER_URL` set **when compiling** (e.g. `$env:VOICE_SERVER_URL = "https://your-server.onrender.com"` before `npx tauri build`); default `http://127.0.0.1:3000`. Debug builds also read it at runtime. Languages, Enhanced mode and limits are set by admins in the dashboard (**Settings**).
 
 Use it: focus any text field, press **Ctrl+Shift+Space**, speak, press again (or hold while
 speaking and release). Closing the window keeps it in the tray; quit from the tray icon.

@@ -33,7 +33,8 @@ All steps here are done by a person. Nothing deploys automatically.
 - `https://voice-server.onrender.com/v1/health` → `{"status":"ok",...}`
 - `https://voice-server.onrender.com/v1/health/ready` → `{"status":"ready"}` (Supabase reachable)
 - Dashboard loads, admin sign-in works, a non-admin gets "not an admin".
-- Desktop: set the server URL in Voice settings to `https://voice-server.onrender.com`, sign in, dictate.
+- Desktop: build with `$env:VOICE_SERVER_URL = "https://voice-server.onrender.com"` set (the address is fixed at compile time), sign in, dictate.
+- Supabase: run `20261215010000_app_config.sql`, then open dashboard **Settings** to set limits and languages.
 
 ## 4. Keep the free instance awake (UptimeRobot)
 

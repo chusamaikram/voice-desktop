@@ -7,6 +7,28 @@ use std::path::Path;
 
 pub const STYLES: [&str; 4] = ["natural", "professional", "casual", "email"];
 
+const LOCAL_SERVER: &str = "http://127.0.0.1:3000";
+
+/// The Voice server. Fixed at build time (`VOICE_SERVER_URL` when compiling a
+/// release); users can't change it. Debug builds may override it at runtime.
+pub fn server_url() -> String {
+    pick_server_url(
+        option_env!("VOICE_SERVER_URL"),
+        std::env::var("VOICE_SERVER_URL").ok().as_deref(),
+        cfg!(debug_assertions),
+    )
+}
+
+fn pick_server_url(baked: Option<&str>, runtime: Option<&str>, debug: bool) -> String {
+    let runtime = runtime.filter(|_| debug);
+    runtime
+        .or(baked)
+        .map(str::trim)
+        .filter(|u| u.starts_with("http://") || u.starts_with("https://"))
+        .unwrap_or(LOCAL_SERVER)
+        .to_string()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Mode {
@@ -21,7 +43,9 @@ pub struct Settings {
     pub mode: Mode,
     pub style: String,
     pub language: String,
-    pub server_url: String,
+    /// True once the user picked their own mode/style/language. Until then the
+    /// app applies the admin's defaults for new users.
+    pub customized: bool,
     /// Where the user dragged the recording pill (physical px). None = default.
     pub indicator_position: Option<[i32; 2]>,
 }
@@ -48,8 +72,7 @@ impl Default for Settings {
             mode: Mode::Instant,
             style: "natural".into(),
             language: "en".into(),
-            server_url: std::env::var("VOICE_SERVER_URL")
-                .unwrap_or_else(|_| "http://127.0.0.1:3000".into()),
+            customized: false,
             indicator_position: None,
         }
     }
@@ -68,9 +91,6 @@ impl Settings {
                     .all(|c| c.is_ascii_alphanumeric() || c == '-');
         if !lang_ok {
             return Err("Invalid language code".into());
-        }
-        if !(self.server_url.starts_with("http://") || self.server_url.starts_with("https://")) {
-            return Err("Server URL must start with http:// or https://".into());
         }
         if self.shortcut.trim().is_empty() {
             return Err("Shortcut is required".into());
@@ -147,11 +167,39 @@ mod tests {
             ..Default::default()
         };
         assert!(bad_lang.validate().is_err());
-        let bad_url = Settings {
-            server_url: "file:///x".into(),
-            ..Default::default()
-        };
-        assert!(bad_url.validate().is_err());
+    }
+
+    #[test]
+    fn old_settings_with_server_url_still_load() {
+        let old = r#"{"shortcut":"Alt+Space","mode":"enhanced","style":"email",
+            "language":"ur","serverUrl":"http://evil.example"}"#;
+        let s: Settings = serde_json::from_str(old).unwrap();
+        assert_eq!(s.shortcut, "Alt+Space");
+        assert_eq!(s.language, "ur");
+        assert!(!s.customized);
+        assert!(!serde_json::to_string(&s).unwrap().contains("serverUrl"));
+    }
+
+    #[test]
+    fn server_url_is_baked_in_and_only_debug_can_override() {
+        let prod = Some("https://api.example.com");
+        assert_eq!(
+            pick_server_url(prod, None, false),
+            "https://api.example.com"
+        );
+        assert_eq!(
+            pick_server_url(prod, Some("http://127.0.0.1:4000"), false),
+            "https://api.example.com"
+        );
+        assert_eq!(
+            pick_server_url(prod, Some("http://127.0.0.1:4000"), true),
+            "http://127.0.0.1:4000"
+        );
+        assert_eq!(pick_server_url(None, None, false), LOCAL_SERVER);
+        assert_eq!(
+            pick_server_url(Some("file:///x"), None, false),
+            LOCAL_SERVER
+        );
     }
 
     #[test]

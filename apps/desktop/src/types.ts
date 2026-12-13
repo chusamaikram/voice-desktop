@@ -20,7 +20,8 @@ export type Settings = {
   mode: Mode;
   style: Style;
   language: string;
-  serverUrl: string;
+  /** False until the user picks their own mode/style/language. */
+  customized: boolean;
 };
 
 export type PhasePayload = { phase: Phase; message: string | null };
@@ -38,6 +39,8 @@ export type Snapshot = {
   settings: Settings;
   tokenConfigured: boolean;
   lastResult: ResultPayload | null;
+  /** Fixed at build time; shown nowhere, used for account/config requests. */
+  serverUrl: string;
 };
 
 export const EVENTS = {
