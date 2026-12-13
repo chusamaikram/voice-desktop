@@ -1,0 +1,58 @@
+# Deploying to Render
+
+All steps here are done by a person. Nothing deploys automatically.
+
+## 1. Before the first deploy
+
+1. Apply the Supabase migrations in `supabase/migrations/` (README → Supabase setup).
+2. Set the email templates to send a code (README → Supabase setup).
+3. Make yourself an admin (SQL at the end of the first migration).
+
+## 2. Create the services from the Blueprint
+
+1. Render dashboard → **New → Blueprint** → pick this repository and branch.
+2. Render reads `render.yaml` and asks for each `sync: false` value:
+
+| Service         | Variable                        | Value                                                         |
+| --------------- | ------------------------------- | ------------------------------------------------------------- |
+| voice-server    | `DEEPGRAM_API_KEY`              | Deepgram key                                                  |
+| voice-server    | `GROQ_API_KEY`                  | Groq key (empty = Enhanced mode off)                          |
+| voice-server    | `SUPABASE_URL`                  | `https://<ref>.supabase.co`                                   |
+| voice-server    | `SUPABASE_SERVICE_ROLE_KEY`     | Service role / secret key. **Server only.**                   |
+| voice-server    | `CORS_ORIGINS`                  | `https://voice-dashboard.onrender.com,http://tauri.localhost` |
+| voice-dashboard | `VITE_API_URL`                  | `https://voice-server.onrender.com`                           |
+| voice-dashboard | `VITE_SUPABASE_URL`             | same as above                                                 |
+| voice-dashboard | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable / anon key                                        |
+
+3. Deploy both services manually (**Manual Deploy → Deploy latest commit**).
+
+`ALLOW_STATIC_TOKEN` must not be set in production; the server refuses to start if it is.
+
+## 3. Check it
+
+- `https://voice-server.onrender.com/v1/health` → `{"status":"ok",...}`
+- `https://voice-server.onrender.com/v1/health/ready` → `{"status":"ready"}` (Supabase reachable)
+- Dashboard loads, admin sign-in works, a non-admin gets "not an admin".
+- Desktop: set the server URL in Voice settings to `https://voice-server.onrender.com`, sign in, dictate.
+
+## 4. Keep the free instance awake (UptimeRobot)
+
+Free web services sleep after a period without traffic and the first dictation then waits for a
+cold start. Until there are real users:
+
+1. Create a free account at uptimerobot.com.
+2. **New monitor** → type **HTTP(s)** → URL `https://voice-server.onrender.com/v1/health` →
+   interval **5 minutes**.
+3. Optional: alert contact for downtime emails.
+
+`/v1/health` is public, cheap (no database or provider calls), excluded from rate limiting and
+logged only at warn level, so pings cost nothing. Don't point the monitor at `/v1/health/ready`:
+it checks Supabase (cached 30 s).
+
+## 5. When there are real users
+
+- Change `plan: free` → `plan: starter` for `voice-server` (no sleep; then the UptimeRobot monitor
+  becomes plain uptime alerting).
+- Dictation concurrency limits are in memory: keep **one** server instance until they move to a
+  shared store.
+- Consider the region again with real latency numbers from your users.

@@ -132,6 +132,10 @@ npm run dev:dashboard
 
 Open http://127.0.0.1:5173 and sign in with an admin email. The dashboard doesn't create accounts.
 
+## 4. Deploy
+
+Render Blueprint in `render.yaml` (API + dashboard). Step-by-step, including the UptimeRobot keep-alive: [docs/deploy.md](docs/deploy.md).
+
 ## Checks
 
 ```powershell
