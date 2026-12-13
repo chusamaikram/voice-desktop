@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family:
+    'Segoe UI Variable',
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  background: #0b0d12;
+  color: #e7e9ee;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* The indicator window is transparent; only the pill is painted. */
+body.indicator {
+  background: transparent;
+  overflow: hidden;
+}
+
+.selectable {
+  user-select: text;
+}
+
+/* Pill waveform: bars scale from the centre line, so the wave is mirrored. */
+.wave-bar {
+  transform-origin: center;
+  transition: transform 90ms ease-out;
+  will-change: transform;
+}
+
+.wave-bar-thinking {
+  animation: wave-think 1.1s ease-in-out infinite;
+}
+
+@keyframes wave-think {
+  0%,
+  100% {
+    transform: scaleY(0.15);
+  }
+  50% {
+    transform: scaleY(0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-bar {
+    transition: none;
+  }
+  .wave-bar-thinking {
+    animation: none;
+    transform: scaleY(0.3);
+  }
+}
