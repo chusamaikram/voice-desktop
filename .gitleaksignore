@@ -1,0 +1,5 @@
+# Verified false positives (reviewed 2026-12-15). Never add real secrets here.
+# synthetic test value for the key cipher round-trip test
+741002799e97854aaea3ffe518c61da4def41e74:apps/server/test/modules/providers/key-cipher.test.ts:generic-api-key:6
+# RFC 6455 sample Sec-WebSocket-Key nonce (public example value)
+3487772bc3aaad92600a23fa8e04b981dcd4ed5e:apps/server/test/modules/stt/stt.quota.test.ts:generic-api-key:31
