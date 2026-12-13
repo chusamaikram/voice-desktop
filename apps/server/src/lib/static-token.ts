@@ -2,11 +2,17 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 const sha = (s: string) => createHash('sha256').update(s).digest();
 
+/** The token from an "Authorization: Bearer <token>" header, or null. */
+export function bearerToken(header: string | undefined): string | null {
+  if (!header) return null;
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  return match?.[1] ?? null;
+}
+
 /** Constant-time check of an "Authorization: Bearer <token>" header. */
 export function isAuthorized(header: string | undefined, expectedToken: string): boolean {
-  if (!header) return false;
-  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  if (!match?.[1]) return false;
+  const token = bearerToken(header);
+  if (!token) return false;
   // Hash both sides so lengths match and timingSafeEqual never throws.
-  return timingSafeEqual(sha(match[1]), sha(expectedToken));
+  return timingSafeEqual(sha(token), sha(expectedToken));
 }

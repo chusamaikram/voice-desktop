@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { buildApp } from './app.js';
 import { EnvError, loadEnv } from './config/env.js';
+import { createServerSupabase, supabaseReachable } from './lib/supabase.js';
+import { createSupabaseTokenVerifier } from './modules/auth/supabase-token.verifier.js';
 import { createGroqEnhancer } from './modules/enhance/providers/groq.js';
 import { createDeepgramFactory } from './modules/stt/deepgram.client.js';
+import { createSupabaseUsageRepository } from './modules/usage/usage.repository.js';
+import { createSupabaseUsersRepository } from './modules/users/users.repository.js';
 
 /** package.json version; src/ and dist/ are both one level below it. */
 function readVersion(): string {
@@ -28,8 +32,26 @@ async function main() {
     throw err;
   }
 
+  const db = createServerSupabase(env.supabaseUrl, env.supabaseServiceRoleKey);
+
   const app = await buildApp({
-    appApiToken: env.appApiToken,
+    auth: {
+      verifyToken: createSupabaseTokenVerifier({
+        supabaseUrl: env.supabaseUrl,
+        apiKey: env.supabaseServiceRoleKey,
+      }),
+      staticToken: env.allowStaticToken ? env.appApiToken : null,
+    },
+    repos: {
+      users: createSupabaseUsersRepository(db),
+      usage: createSupabaseUsageRepository(db),
+    },
+    limits: {
+      free: { dailyMinutes: env.freeDailyMinutes },
+      pro: { dailyMinutes: env.proDailyMinutes },
+    },
+    corsOrigins: env.corsOrigins,
+    readinessChecks: [{ name: 'supabase', check: () => supabaseReachable(db) }],
     upstreamFactory: createDeepgramFactory(env.deepgramApiKey, env.deepgramModel),
     enhancer: env.groqApiKey
       ? createGroqEnhancer({ apiKey: env.groqApiKey, model: env.groqModel })
@@ -51,7 +73,11 @@ async function main() {
 
   await app.listen({ host: env.host, port: env.port });
   app.log.info(
-    { deepgramModel: env.deepgramModel, enhancement: env.groqApiKey ? env.groqModel : 'disabled' },
+    {
+      deepgramModel: env.deepgramModel,
+      enhancement: env.groqApiKey ? env.groqModel : 'disabled',
+      staticToken: env.allowStaticToken ? 'enabled (dev only)' : 'disabled',
+    },
     'voice server ready',
   );
 }

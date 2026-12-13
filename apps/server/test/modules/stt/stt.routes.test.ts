@@ -1,21 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { buildApp } from '../../../src/app.js';
 import { EnhanceError, type Enhancer } from '../../../src/modules/enhance/enhance.types.js';
+import { makeTestApp } from '../../helpers/fakes.js';
 import { collector, FakeUpstream, TOKEN } from '../../helpers/index.js';
 
 let app: FastifyInstance | null = null;
 
 async function makeApp(upstream: FakeUpstream, enhancer: Enhancer | null = null) {
-  app = await buildApp({
-    appApiToken: TOKEN,
-    upstreamFactory: upstream.factory,
-    enhancer,
-    maxSessionSeconds: 60,
-    rateLimitMax: 1000,
-    logLevel: 'silent',
-  });
-  await app.ready();
+  // Static dev token: exercises the protocol without quota/usage.
+  ({ app } = await makeTestApp({ upstreamFactory: upstream.factory, enhancer }));
   return app;
 }
 
