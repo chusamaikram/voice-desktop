@@ -25,7 +25,7 @@ const meRoutes: FastifyPluginAsync<MeRoutesOptions> = async (app, opts) => {
       role: user.role,
       usage: {
         todayMs: await opts.usage.usedTodayMs(user.id),
-        dailyLimitMs: opts.usage.dailyLimitMs(user.plan),
+        dailyLimitMs: await opts.usage.dailyLimitMs(user.plan),
       },
     };
   });

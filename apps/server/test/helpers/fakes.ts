@@ -11,6 +11,8 @@ import type {
   UsageRepository,
 } from '../../src/modules/usage/usage.repository.js';
 import type { Profile, UsersRepository } from '../../src/modules/users/users.repository.js';
+import type { ConfigRepository } from '../../src/modules/config/config.repository.js';
+import type { AppConfig } from '../../src/modules/config/config.types.js';
 import { FakeUpstream, TOKEN } from './index.js';
 
 // Synthetic users only (ZAPTA: no real personal data in tests).
@@ -150,6 +152,7 @@ export async function makeTestApp(extra: Partial<AppOptions> = {}) {
   ]);
   const usageRepo = new InMemoryUsageRepo();
   const adminRepo = new InMemoryAdminRepo(users, usageRepo);
+  const configRepo = new InMemoryConfigRepo();
   const upstream = new FakeUpstream();
   const app = await buildApp({
     upstreamFactory: upstream.factory,
@@ -158,11 +161,26 @@ export async function makeTestApp(extra: Partial<AppOptions> = {}) {
     rateLimitMax: 1000,
     logLevel: 'silent',
     auth: { verifyToken: fakeVerifier, staticToken: TOKEN },
-    repos: { users, usage: usageRepo, admin: adminRepo },
+    repos: { users, usage: usageRepo, admin: adminRepo, config: configRepo },
     limits: { free: { dailyMinutes: 1 }, pro: { dailyMinutes: 10 } },
     corsOrigins: ['https://dashboard.test'],
     ...extra,
   });
   await app.ready();
-  return { app, users, usageRepo, adminRepo, upstream };
+  return { app, users, usageRepo, adminRepo, configRepo, upstream };
+}
+
+export class InMemoryConfigRepo implements ConfigRepository {
+  row: AppConfig | null = null;
+  saves: { actorId: string; config: AppConfig }[] = [];
+  failReads = false;
+  async get() {
+    if (this.failReads) throw new Error('db down');
+    return this.row;
+  }
+  async save(config: AppConfig, actorId: string) {
+    this.saves.push({ actorId, config });
+    this.row = { ...config, updatedAt: new Date().toISOString() };
+    return this.row;
+  }
 }

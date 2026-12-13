@@ -8,6 +8,8 @@ export class AppError extends Error {
     readonly statusCode: number,
     readonly code: string,
     message: string = code,
+    /** Optional text written for the client (never internals), e.g. a validation hint. */
+    readonly detail?: string,
   ) {
     super(message);
   }

@@ -5,6 +5,10 @@ import type { AdminRepository } from './modules/admin/admin.repository.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 import { createAdminService } from './modules/admin/admin.service.js';
 import type { TokenVerifier } from './modules/auth/auth.types.js';
+import adminConfigRoutes from './modules/config/admin-config.routes.js';
+import type { ConfigRepository } from './modules/config/config.repository.js';
+import configRoutes from './modules/config/config.routes.js';
+import { createConfigService } from './modules/config/config.service.js';
 import type { Enhancer } from './modules/enhance/enhance.types.js';
 import healthRoutes from './modules/health/health.routes.js';
 import { createHealthService, type ReadinessCheck } from './modules/health/health.service.js';
@@ -32,7 +36,13 @@ export type AppOptions = {
     /** Development only: a shared token accepted as a dev user. */
     staticToken?: string | null;
   };
-  repos: { users: UsersRepository; usage: UsageRepository; admin: AdminRepository };
+  repos: {
+    users: UsersRepository;
+    usage: UsageRepository;
+    admin: AdminRepository;
+    config: ConfigRepository;
+  };
+  /** Fallback limits, used only if the admin config row can't be read. */
   limits?: PlanLimits;
   corsOrigins?: string[];
   /** True behind a reverse proxy (Render) so req.ip is the real client. */
@@ -69,9 +79,13 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   // Services
   const users = createUsersService({ repo: opts.repos.users });
+  const config = createConfigService({
+    repo: opts.repos.config,
+    fallbackLimits: opts.limits ?? DEFAULT_LIMITS,
+  });
   const usage = createUsageService({
     repo: opts.repos.usage,
-    limits: opts.limits ?? DEFAULT_LIMITS,
+    limits: async () => (await config.get(app.log)).limits,
   });
   const active = new ActiveSessions(1);
   const authenticate = requireUser({
@@ -96,8 +110,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     maxSessionSeconds: opts.maxSessionSeconds,
     usage,
     active,
+    config,
   });
   await app.register(meRoutes, { prefix: '/v1/me', authenticate, usage });
+  await app.register(configRoutes, { prefix: '/v1/config', authenticate, config });
+  await app.register(adminConfigRoutes, { prefix: '/v1/admin/config', authenticate, config });
   await app.register(adminRoutes, {
     prefix: '/v1/admin',
     authenticate,
