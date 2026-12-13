@@ -125,7 +125,7 @@ npm run dev:landing
 3. Press **Ctrl + Shift + Space**, speak, and press it again. You can also hold the shortcut while you talk and let go when you're done.
 4. Switch to **Enhanced** in the app to get polished text.
 
-To use the admin dashboard, make your account an admin; the SQL is in the [project guide](docs/PROJECT_GUIDE.md#making-an-admin).
+The admin dashboard lives at `/admin/dashboard` on the same site as the landing page (locally: http://127.0.0.1:5173/admin/dashboard). The landing page never links to it. To use it, make your account an admin; the SQL is in the [project guide](docs/PROJECT_GUIDE.md#making-an-admin).
 
 ## Useful commands
 

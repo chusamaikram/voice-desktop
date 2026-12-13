@@ -17,22 +17,29 @@ import { UserDetail } from './pages/UserDetail';
 import { Users } from './pages/Users';
 import './styles.css';
 
-const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <Layout />,
-    children: [
-      { index: true, element: <Overview />, handle: { title: 'Overview' } },
-      { path: 'users', element: <Users />, handle: { title: 'Users' } },
-      { path: 'users/:id', element: <UserDetail />, handle: { title: 'User' } },
-      { path: 'configuration', element: <Configuration />, handle: { title: 'Configuration' } },
-      { path: 'settings', element: <Navigate to="/configuration" replace /> },
-      { path: 'providers', element: <Providers />, handle: { title: 'AI Providers' } },
-      { path: 'profile', element: <Profile />, handle: { title: 'Profile' } },
-      { path: '*', element: <NotFound />, handle: { title: 'Not found' } },
-    ],
-  },
-]);
+/** The dashboard is served under /admin on the same site as the landing page. */
+const ADMIN_BASE = '/admin';
+
+const router = createBrowserRouter(
+  [
+    {
+      path: '/',
+      element: <Layout />,
+      children: [
+        { index: true, element: <Navigate to="/dashboard" replace /> },
+        { path: 'dashboard', element: <Overview />, handle: { title: 'Overview' } },
+        { path: 'users', element: <Users />, handle: { title: 'Users' } },
+        { path: 'users/:id', element: <UserDetail />, handle: { title: 'User' } },
+        { path: 'configuration', element: <Configuration />, handle: { title: 'Configuration' } },
+        { path: 'settings', element: <Navigate to="/configuration" replace /> },
+        { path: 'providers', element: <Providers />, handle: { title: 'AI Providers' } },
+        { path: 'profile', element: <Profile />, handle: { title: 'Profile' } },
+        { path: '*', element: <NotFound />, handle: { title: 'Not found' } },
+      ],
+    },
+  ],
+  { basename: ADMIN_BASE },
+);
 
 function Root() {
   const { session, loading } = useAuth();

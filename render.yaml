@@ -39,59 +39,35 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      # Exact origins, comma separated: the dashboard URL plus http://tauri.localhost
+      # Exact origins, comma separated: the website origin (voice-web, which
+      # serves the dashboard at /admin) plus http://tauri.localhost
       - key: CORS_ORIGINS
         sync: false
 
-  # ---------- Admin dashboard (static SPA) ----------
+  # ---------- Website: landing page at /, admin dashboard at /admin ----------
+  # One static site so both share one domain. build:web builds the landing
+  # pages into apps/landing/dist, then the dashboard into dist/admin.
+  # The landing page has no links to /admin; the dashboard asks for an admin
+  # sign-in, and the API checks the admin role on every /v1/admin call.
   - type: web
-    name: voice-dashboard
+    name: voice-web
     runtime: static
-    buildCommand: npm ci --include=dev && npm run build -w apps/dashboard
-    staticPublishPath: apps/dashboard/dist
-    autoDeployTrigger: 'off'
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Referrer-Policy
-        value: no-referrer
-      - path: /*
-        name: X-Robots-Tag
-        value: noindex
-    envVars:
-      # Public values, baked into the build. Never the service role key.
-      - key: VITE_API_URL
-        sync: false
-      - key: VITE_SUPABASE_URL
-        sync: false
-      - key: VITE_SUPABASE_PUBLISHABLE_KEY
-        sync: false
-
-  # ---------- Marketing site (static, multi-page) ----------
-  # No rewrites: every page is its own HTML file; Render serves dist/404.html
-  # for unknown paths (check this when applying the Blueprint).
-  - type: web
-    name: voice-landing
-    runtime: static
-    buildCommand: npm ci --include=dev && npm run build -w apps/landing
+    buildCommand: npm ci --include=dev && npm run build:web
     staticPublishPath: apps/landing/dist
     autoDeployTrigger: 'off'
+    routes:
+      # Dashboard is a single-page app: every /admin URL loads its index.html
+      # (real files such as /admin/assets/* are served first).
+      - type: rewrite
+        source: /admin
+        destination: /admin/index.html
+      - type: rewrite
+        source: /admin/*
+        destination: /admin/index.html
+    # No rewrite for other paths: Render serves dist/404.html for unknown
+    # landing URLs (check this when applying the Blueprint).
     headers:
-      # Scripts and styles from this origin only. JSON-LD blocks are data, not
-      # executed, so script-src 'self' does not block them. data: is for the
-      # small SVG icons inlined in the CSS.
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      # Site-wide headers.
       - path: /*
         name: X-Frame-Options
         value: DENY
@@ -99,30 +75,104 @@ services:
         name: X-Content-Type-Options
         value: nosniff
       - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
       - path: /*
         name: Permissions-Policy
         # microphone=() until the live demo (plan 0006, section 5) ships; it
-        # will need microphone=(self) then.
+        # will need microphone=(self) on the demo page then.
         value: 'microphone=(), camera=(), geolocation=(), payment=(), usb=()'
       - path: /*
         name: Strict-Transport-Security
         # Add includeSubDomains once every subdomain of the final domain is HTTPS-only.
         value: max-age=63072000
-      - path: /*
-        name: Cross-Origin-Opener-Policy
-        value: same-origin
+      # Landing pages: strict CSP (scripts and styles from this origin only;
+      # JSON-LD blocks are data and not executed; data: is for small SVGs in
+      # the CSS). Listed per path so it never also applies to /admin: two CSP
+      # headers would both be enforced and block the dashboard's API calls.
+      - path: /
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /index.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /404.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /download/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /changelog/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /privacy/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /terms/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /security/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /index.html
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /404.html
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /download/*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /changelog/*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /privacy/*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /terms/*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /security/*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # Admin dashboard: calls the API and Supabase over https (their origins
+      # depend on the deployment, so connect-src allows https: only).
+      # React sets inline sizes through the DOM (el.style), which CSP allows.
+      - path: /admin*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /admin*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /admin*
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      - path: /admin*
+        name: Cache-Control
+        value: no-store
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      - path: /admin/assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
     envVars:
-      # Public origin, e.g. https://voice.app (no trailing slash). Until set,
-      # canonical URLs, sitemap and social cards use the placeholder
-      # https://voice.example.com from apps/landing/site.config.ts.
+      # Landing: public origin, e.g. https://voice.app (no trailing slash).
+      # Until set, canonical URLs, sitemap and social cards use the
+      # placeholder https://voice.example.com from apps/landing/site.config.ts.
       - key: SITE_URL
         sync: false
-      # Signed installer URL. Leave empty until it is published; download
-      # buttons then point at /download/ ("coming soon").
+      # Landing: signed installer URL. Leave empty until it is published;
+      # download buttons then point at /download/ ("coming soon").
       - key: DOWNLOAD_URL
+        sync: false
+      # Dashboard: public values baked into the build. Never the service role key.
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
         sync: false
