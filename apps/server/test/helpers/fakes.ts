@@ -1,4 +1,9 @@
 import { buildApp, type AppOptions } from '../../src/app.js';
+import type {
+  AdminRepository,
+  DailySummary,
+  UserPatch,
+} from '../../src/modules/admin/admin.repository.js';
 import type { TokenVerifier, VerifiedToken } from '../../src/modules/auth/auth.types.js';
 import type {
   DailyUsage,
@@ -62,6 +67,53 @@ export class InMemoryUsageRepo implements UsageRepository {
   }
 }
 
+export class InMemoryAdminRepo implements AdminRepository {
+  readonly updates: { id: string; patch: UserPatch }[] = [];
+  constructor(
+    private readonly users: InMemoryUsersRepo,
+    private readonly usageRepo: InMemoryUsageRepo,
+  ) {}
+  async listUsers(q: { search: string | null; offset: number; limit: number }) {
+    const all = [...this.users.profiles.values()].filter(
+      (p) => !q.search || (p.email ?? '').includes(q.search),
+    );
+    return { items: all.slice(q.offset, q.offset + q.limit), total: all.length };
+  }
+  async updateUser(id: string, patch: UserPatch) {
+    const p = this.users.profiles.get(id);
+    if (!p) return null;
+    this.updates.push({ id, patch });
+    return this.users.put({ ...p, ...patch });
+  }
+  async usageDaily(): Promise<DailySummary[]> {
+    const byDay = new Map<string, DailySummary & { ids: Set<string> }>();
+    for (const e of this.usageRepo.events) {
+      const day = e.startedAt.toISOString().slice(0, 10);
+      const d = byDay.get(day) ?? {
+        day,
+        audioMs: 0,
+        sessions: 0,
+        activeUsers: 0,
+        errors: 0,
+        ids: new Set<string>(),
+      };
+      d.audioMs += e.audioMs;
+      d.sessions += 1;
+      d.ids.add(e.userId);
+      d.activeUsers = d.ids.size;
+      if (e.outcome === 'error') d.errors += 1;
+      byDay.set(day, d);
+    }
+    return [...byDay.values()].map((d) => ({
+      day: d.day,
+      audioMs: d.audioMs,
+      sessions: d.sessions,
+      activeUsers: d.activeUsers,
+      errors: d.errors,
+    }));
+  }
+}
+
 export const usage = (userId: string, audioMs: number, at = new Date()): UsageEvent => ({
   userId,
   startedAt: at,
@@ -97,6 +149,7 @@ export async function makeTestApp(extra: Partial<AppOptions> = {}) {
     { id: DISABLED, disabled: true },
   ]);
   const usageRepo = new InMemoryUsageRepo();
+  const adminRepo = new InMemoryAdminRepo(users, usageRepo);
   const upstream = new FakeUpstream();
   const app = await buildApp({
     upstreamFactory: upstream.factory,
@@ -105,11 +158,11 @@ export async function makeTestApp(extra: Partial<AppOptions> = {}) {
     rateLimitMax: 1000,
     logLevel: 'silent',
     auth: { verifyToken: fakeVerifier, staticToken: TOKEN },
-    repos: { users, usage: usageRepo },
+    repos: { users, usage: usageRepo, admin: adminRepo },
     limits: { free: { dailyMinutes: 1 }, pro: { dailyMinutes: 10 } },
     corsOrigins: ['https://dashboard.test'],
     ...extra,
   });
   await app.ready();
-  return { app, users, usageRepo, upstream };
+  return { app, users, usageRepo, adminRepo, upstream };
 }
