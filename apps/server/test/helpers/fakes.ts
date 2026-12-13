@@ -3,7 +3,12 @@ import type {
   AdminRepository,
   DailySummary,
   UserPatch,
+  UserStats,
 } from '../../src/modules/admin/admin.repository.js';
+import type {
+  ProviderSettings,
+  ProvidersRepository,
+} from '../../src/modules/providers/providers.repository.js';
 import type { TokenVerifier, VerifiedToken } from '../../src/modules/auth/auth.types.js';
 import type {
   DailyUsage,
@@ -87,6 +92,16 @@ export class InMemoryAdminRepo implements AdminRepository {
     this.updates.push({ id, patch });
     return this.users.put({ ...p, ...patch });
   }
+  async userStats(): Promise<UserStats> {
+    const all = [...this.users.profiles.values()];
+    const pro = all.filter((u) => u.plan === 'pro').length;
+    return {
+      total: all.length,
+      byPlan: { free: all.length - pro, pro },
+      disabled: all.filter((u) => u.disabled).length,
+      signups: [{ day: new Date().toISOString().slice(0, 10), count: all.length }],
+    };
+  }
   async usageDaily(): Promise<DailySummary[]> {
     const byDay = new Map<string, DailySummary & { ids: Set<string> }>();
     for (const e of this.usageRepo.events) {
@@ -153,6 +168,7 @@ export async function makeTestApp(extra: Partial<AppOptions> = {}) {
   const usageRepo = new InMemoryUsageRepo();
   const adminRepo = new InMemoryAdminRepo(users, usageRepo);
   const configRepo = new InMemoryConfigRepo();
+  const providersRepo = new InMemoryProvidersRepo();
   const upstream = new FakeUpstream();
   const app = await buildApp({
     upstreamFactory: upstream.factory,
@@ -161,13 +177,19 @@ export async function makeTestApp(extra: Partial<AppOptions> = {}) {
     rateLimitMax: 1000,
     logLevel: 'silent',
     auth: { verifyToken: fakeVerifier, staticToken: TOKEN },
-    repos: { users, usage: usageRepo, admin: adminRepo, config: configRepo },
+    repos: {
+      users,
+      usage: usageRepo,
+      admin: adminRepo,
+      config: configRepo,
+      providers: providersRepo,
+    },
     limits: { free: { dailyMinutes: 1 }, pro: { dailyMinutes: 10 } },
     corsOrigins: ['https://dashboard.test'],
     ...extra,
   });
   await app.ready();
-  return { app, users, usageRepo, adminRepo, configRepo, upstream };
+  return { app, users, usageRepo, adminRepo, configRepo, providersRepo, upstream };
 }
 
 export class InMemoryConfigRepo implements ConfigRepository {
@@ -181,6 +203,21 @@ export class InMemoryConfigRepo implements ConfigRepository {
   async save(config: AppConfig, actorId: string) {
     this.saves.push({ actorId, config });
     this.row = { ...config, updatedAt: new Date().toISOString() };
+    return this.row;
+  }
+}
+
+export class InMemoryProvidersRepo implements ProvidersRepository {
+  row: ProviderSettings | null = null;
+  saves: { actorId: string; settings: ProviderSettings }[] = [];
+  failReads = false;
+  async get() {
+    if (this.failReads) throw new Error('db down');
+    return this.row;
+  }
+  async save(settings: ProviderSettings, actorId: string) {
+    this.saves.push({ actorId, settings });
+    this.row = { ...settings, updatedAt: new Date().toISOString() };
     return this.row;
   }
 }

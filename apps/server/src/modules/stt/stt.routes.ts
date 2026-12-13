@@ -1,18 +1,17 @@
-import type { FastifyPluginAsync, preValidationAsyncHookHandler } from 'fastify';
+import type { FastifyBaseLogger, FastifyPluginAsync, preValidationAsyncHookHandler } from 'fastify';
+import type { DictationProviders } from '../providers/providers.service.js';
 import type { ConfigService } from '../config/config.service.js';
 import type { AppConfig } from '../config/config.types.js';
-import type { Enhancer } from '../enhance/enhance.types.js';
 import type { UsageService } from '../usage/usage.service.js';
 import type { ActiveSessions } from './active-sessions.js';
 import { applyStartPolicy } from './start-policy.js';
 import { DictationSession, type ServerMessage } from './stt.session.js';
-import type { SttUpstreamFactory } from './stt.types.js';
 
 export type SttRoutesOptions = {
   /** Auth + quota hooks; run before the WebSocket upgrade. */
   guards: preValidationAsyncHookHandler[];
-  upstreamFactory: SttUpstreamFactory;
-  enhancer: Enhancer | null;
+  /** STT + LLM for the next dictation (dashboard settings, else env). */
+  resolveProviders: (log: FastifyBaseLogger) => Promise<DictationProviders>;
   maxSessionSeconds: number;
   usage: UsageService;
   active: ActiveSessions;
@@ -27,8 +26,14 @@ const sttRoutes: FastifyPluginAsync<SttRoutesOptions> = async (app, opts) => {
   // Admin settings are loaded (cached) before the upgrade, so the policy check
   // on the start message is synchronous and no early audio is dropped.
   const configs = new WeakMap<object, AppConfig>();
+  const resolved = new WeakMap<object, DictationProviders>();
   const loadConfig: preValidationAsyncHookHandler = async (req) => {
-    configs.set(req, await opts.config.get(req.log));
+    const [config, providers] = await Promise.all([
+      opts.config.get(req.log),
+      opts.resolveProviders(req.log),
+    ]);
+    configs.set(req, config);
+    resolved.set(req, providers);
   };
 
   app.get(
@@ -37,6 +42,11 @@ const sttRoutes: FastifyPluginAsync<SttRoutesOptions> = async (app, opts) => {
     (socket, req) => {
       const user = req.user;
       const config = configs.get(req);
+      const providers = resolved.get(req);
+      if (!providers) {
+        socket.close(1011);
+        return;
+      }
       const send = (msg: ServerMessage) => {
         if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
       };
@@ -54,8 +64,8 @@ const sttRoutes: FastifyPluginAsync<SttRoutesOptions> = async (app, opts) => {
         maxSessionMs = Math.min(maxSessionMs, Math.max(MIN_SESSION_MS, req.quota.remainingMs));
 
       const session = new DictationSession({
-        upstreamFactory: opts.upstreamFactory,
-        enhancer: opts.enhancer,
+        upstreamFactory: providers.upstreamFactory,
+        enhancer: providers.enhancer,
         maxSessionMs,
         log: req.log,
         send,

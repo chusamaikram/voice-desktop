@@ -65,6 +65,8 @@ export function createAdminService(deps: {
       return updated;
     },
 
+    userStats: (days: number) => deps.repo.userStats(days),
+
     async summary(days: number) {
       const daily: DailySummary[] = await deps.repo.usageDaily(days);
       const today = daily.at(-1);

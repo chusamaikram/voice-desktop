@@ -4,6 +4,8 @@ import { EnvError, loadEnv } from './config/env.js';
 import { createServerSupabase, supabaseReachable } from './lib/supabase.js';
 import { createSupabaseAdminRepository } from './modules/admin/admin.repository.js';
 import { createSupabaseConfigRepository } from './modules/config/config.repository.js';
+import { createKeyCipher } from './modules/providers/key-cipher.js';
+import { createSupabaseProvidersRepository } from './modules/providers/providers.repository.js';
 import { createSupabaseTokenVerifier } from './modules/auth/supabase-token.verifier.js';
 import { createGroqEnhancer } from './modules/enhance/providers/groq.js';
 import { createDeepgramFactory } from './modules/stt/deepgram.client.js';
@@ -49,6 +51,14 @@ async function main() {
       usage: createSupabaseUsageRepository(db),
       admin: createSupabaseAdminRepository(db),
       config: createSupabaseConfigRepository(db),
+      providers: createSupabaseProvidersRepository(db),
+    },
+    providers: {
+      env: {
+        deepgram: { apiKey: env.deepgramApiKey, model: env.deepgramModel },
+        groq: { apiKey: env.groqApiKey, model: env.groqModel },
+      },
+      cipher: env.providerKeysSecret ? createKeyCipher(env.providerKeysSecret) : null,
     },
     limits: {
       free: { dailyMinutes: env.freeDailyMinutes },

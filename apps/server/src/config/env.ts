@@ -19,6 +19,8 @@ export type Env = {
   freeDailyMinutes: number;
   proDailyMinutes: number;
   corsOrigins: string[];
+  /** base64 32 bytes; enables saving provider keys from the dashboard. */
+  providerKeysSecret: string | null;
 };
 
 export class EnvError extends Error {}
@@ -56,6 +58,15 @@ function httpUrl(raw: string, name: string): string {
     throw new EnvError(`${name} must use https`);
   }
   return raw.replace(/\/+$/, '');
+}
+
+function keysSecret(raw: string | undefined): string | null {
+  const v = raw?.trim();
+  if (!v) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(v) || Buffer.from(v, 'base64').length !== 32) {
+    throw new EnvError('PROVIDER_KEYS_SECRET must be 32 random bytes, base64-encoded');
+  }
+  return v;
 }
 
 function origins(raw: string | undefined): string[] {
@@ -104,5 +115,6 @@ export function loadEnv(src: Record<string, string | undefined> = process.env): 
     freeDailyMinutes: int(src.FREE_DAILY_MINUTES, 'FREE_DAILY_MINUTES', 30, 1, 1440),
     proDailyMinutes: int(src.PRO_DAILY_MINUTES, 'PRO_DAILY_MINUTES', 600, 1, 1440),
     corsOrigins: origins(src.CORS_ORIGINS),
+    providerKeysSecret: keysSecret(src.PROVIDER_KEYS_SECRET),
   };
 }

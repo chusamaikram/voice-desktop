@@ -90,3 +90,23 @@ export const summaryResponse = {
     },
   },
 } as const;
+
+export const userStatsResponse = {
+  type: 'object',
+  required: ['total', 'byPlan', 'disabled', 'signups'],
+  properties: {
+    total: { type: 'integer' },
+    byPlan: {
+      type: 'object',
+      properties: { free: { type: 'integer' }, pro: { type: 'integer' } },
+    },
+    disabled: { type: 'integer' },
+    signups: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { day: { type: 'string' }, count: { type: 'integer' } },
+      },
+    },
+  },
+} as const;
