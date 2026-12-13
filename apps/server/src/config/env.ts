@@ -23,8 +23,12 @@ export type Env = {
 
 export class EnvError extends Error {}
 
-/** Tauri's webview origin on Windows, plus the Vite dev server. */
-export const DEFAULT_CORS_ORIGINS = ['http://tauri.localhost', 'http://127.0.0.1:1420'];
+/** Local defaults: Tauri webview, desktop and dashboard dev servers. Set CORS_ORIGINS in production. */
+export const DEFAULT_CORS_ORIGINS = [
+  'http://tauri.localhost',
+  'http://127.0.0.1:1420',
+  'http://127.0.0.1:5173', // dashboard dev server
+];
 
 function int(raw: string | undefined, name: string, def: number, min: number, max: number): number {
   if (raw === undefined || raw === '') return def;
