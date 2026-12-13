@@ -22,8 +22,10 @@ use tokio::sync::{mpsc, oneshot};
 
 /// A press held at least this long is push-to-talk: releasing it stops.
 const HOLD_THRESHOLD: Duration = Duration::from_millis(450);
-/// How long success/error/cancel stays on the indicator.
+/// How long success/cancel stays on the pill before it hides itself.
 const RESULT_LINGER: Duration = Duration::from_millis(1600);
+/// Errors stay longer so there is time to read them.
+const ERROR_LINGER: Duration = Duration::from_millis(4000);
 /// ~40 s of 40 ms chunks buffered while connecting; beyond that we drop.
 const AUDIO_QUEUE: usize = 1000;
 
@@ -111,7 +113,7 @@ fn set_phase(app: &AppHandle, to: Phase, message: Option<String>) -> bool {
     let _ = app.emit("dictation://phase", PhasePayload { phase: to, message });
     if let Some(ind) = app.get_webview_window("indicator") {
         if to == Phase::Idle {
-            let _ = ind.hide();
+            hide_indicator(&ind);
         } else if to == Phase::Connecting {
             show_indicator(&ind);
         }
@@ -119,7 +121,12 @@ fn set_phase(app: &AppHandle, to: Phase, message: Option<String>) -> bool {
     if to.is_terminal() {
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(RESULT_LINGER).await;
+            let linger = if to == Phase::Error {
+                ERROR_LINGER
+            } else {
+                RESULT_LINGER
+            };
+            tokio::time::sleep(linger).await;
             if *lock(&app.state::<AppState>().phase) == to {
                 set_phase(&app, Phase::Idle, None);
             }
@@ -136,6 +143,15 @@ fn show_indicator(ind: &tauri::WebviewWindow) {
         return;
     }
     let _ = ind.show();
+}
+
+fn hide_indicator(ind: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    if let Ok(h) = ind.hwnd() {
+        focus::hide(h.0 as isize);
+        return;
+    }
+    let _ = ind.hide();
 }
 
 fn current_phase(app: &AppHandle) -> Phase {
@@ -410,6 +426,18 @@ fn cancel_dictation(app: AppHandle) {
     cancel_dictation_inner(&app);
 }
 
+/// The pill's close button: hides only the pill. The next shortcut press
+/// shows it again. Never stops a running dictation.
+#[tauri::command]
+fn dismiss_indicator(app: AppHandle) {
+    if current_phase(&app).is_capturing() {
+        return;
+    }
+    if let Some(ind) = app.get_webview_window("indicator") {
+        hide_indicator(&ind);
+    }
+}
+
 #[tauri::command]
 fn save_settings(app: AppHandle, settings: Settings) -> Result<Settings, String> {
     settings.validate()?;
@@ -616,6 +644,7 @@ pub fn run() {
             get_snapshot,
             toggle_dictation,
             cancel_dictation,
+            dismiss_indicator,
             save_settings,
             pause_shortcut,
             resume_shortcut,
