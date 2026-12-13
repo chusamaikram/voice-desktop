@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @include partials/head-base.html title="Page not found — Voice" description="This page doesn’t exist. Head back to Voice, voice typing for Windows." -->
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <!-- @include partials/loader.html -->
+    <!-- @include partials/header.html -->
+    <main id="main">
+      <section
+        class="relative isolate overflow-hidden py-28 text-center sm:py-36"
+        aria-labelledby="nf-title"
+      >
+        <div class="aurora" aria-hidden="true"></div>
+        <div class="grid-fade" aria-hidden="true"></div>
+        <div class="container-x">
+          <div class="mx-auto flex justify-center" aria-hidden="true">
+            <!-- @include partials/pill.html time="404" -->
+          </div>
+          <h1 id="nf-title" class="display-2 mt-10">We didn’t catch that.</h1>
+          <p class="lead mx-auto mt-4 max-w-lg">
+            This page doesn’t exist, or it has moved. Try one of these instead.
+          </p>
+          <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <a class="btn btn-primary btn-lg" href="/">Back to home</a>
+            <a class="btn btn-secondary btn-lg" href="/download/">Download for Windows</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- @include partials/footer.html -->
+  </body>
+</html>

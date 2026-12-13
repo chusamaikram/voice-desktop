@@ -1,0 +1,24 @@
+# Voice
+
+> Voice is a voice-typing app for Windows 10 and 11. Press a global shortcut ({{SHORTCUT}} by default) in any app, speak, and your words are typed live, word by word, where your cursor is. Instant mode types exactly what you say; Enhanced mode cleans the text up with AI in one of four styles: Natural, Professional, Casual or Email.
+
+Key facts:
+
+- Platform: Windows 10 and Windows 11 desktop app. There is no macOS or mobile version.
+- Shortcut: {{SHORTCUT}} by default. Tap to start and stop, or hold to talk and release to finish.
+- Works in any app that accepts typing: email, chat, documents, code editors and browsers.
+- A small floating pill with a live waveform shows when Voice is listening. It can be dragged anywhere and hides itself when you finish.
+- Languages: 60+ languages, plus auto-detect for speech that mixes languages (for example English with Urdu, Hindi or Arabic).
+- Sign-in: email with a one-time code. The session is stored in Windows Credential Manager.
+- Plans: Free includes {{FREE_MIN}} minutes of dictation per day. Pro includes {{PRO_MIN}} minutes per day; Pro pricing is coming soon. Limits reset daily at 00:00 UTC.
+- Privacy: Voice does not store your transcripts; it records only how many minutes you use. Audio is streamed to a speech-recognition provider; in Enhanced mode the text is sent to an AI model to polish it. Provider API keys stay on Voice's servers, never on your PC.
+- Requires an internet connection; Voice does not work offline.
+
+## Pages
+
+- [Home]({{SITE_URL}}/): what Voice does, how it works, languages, pricing and FAQ
+- [Download]({{SITE_URL}}/download/): Windows installer status and system requirements
+- [Changelog]({{SITE_URL}}/changelog/): what has shipped, by date
+- [Security]({{SITE_URL}}/security/): how keys, sessions and data are handled
+- [Privacy]({{SITE_URL}}/privacy/): what data is processed and stored
+- [Terms]({{SITE_URL}}/terms/): terms of use (draft)

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @include partials/head.html title="Privacy — what Voice processes and stores" description="Plain-language privacy notice for Voice for Windows: transcripts are not stored, only usage minutes are recorded, and provider API keys stay on our servers." path="/privacy/" -->
+    <!-- @include partials/breadcrumb-ld.html crumb="Privacy" path="/privacy/" -->
+  </head>
+  <body>
+    <!-- @include partials/loader.html -->
+    <!-- @include partials/header.html -->
+    <main id="main">
+      <!-- @include partials/page-hero.html crumb="Privacy" heading="Privacy notice" intro="What Voice does with your voice, your words and your account, in plain language." -->
+      <div class="container-x pb-24">
+        <div class="prose-voice">
+          <!-- @include partials/draft-banner.html -->
+
+          <h2 id="summary">The short version</h2>
+          <ul>
+            <li>
+              <strong>We don’t store your transcripts.</strong> What you say and what Voice types
+              are not kept by Voice.
+            </li>
+            <li>
+              <strong>We record usage in minutes,</strong> so we can apply your plan’s daily limit.
+            </li>
+            <li>
+              <strong>Your audio is streamed to our speech-recognition provider</strong> to turn it
+              into text.
+            </li>
+            <li>
+              <strong>In Enhanced mode, the text is sent to an AI model</strong> to polish it in the
+              style you chose.
+            </li>
+            <li><strong>Provider API keys stay on our servers,</strong> never on your PC.</li>
+          </ul>
+
+          <h2 id="collect">What we keep</h2>
+          <h3>Your account</h3>
+          <p>Your email address, which you use to sign in with a one-time code.</p>
+          <h3>Your usage</h3>
+          <p>
+            How many minutes of dictation you use, so we can apply the daily limit of your plan
+            ({{FREE_MIN}} minutes a day on Free, {{PRO_MIN}} on Pro). Limits reset every day at
+            00:00 UTC.
+          </p>
+
+          <h2 id="process">What we process but don’t keep</h2>
+          <h3>Audio</h3>
+          <p>
+            While you dictate, audio from your microphone is streamed through our servers to our
+            speech-recognition provider, which returns the text that Voice types for you.
+          </p>
+          <h3>Text in Enhanced mode</h3>
+          <p>
+            If you use Enhanced mode, the recognised text is sent to an AI model, which returns a
+            cleaned-up version in the style you picked (Natural, Professional, Casual or Email).
+          </p>
+          <p>Voice does not store this audio or text after your dictation is finished.</p>
+
+          <h2 id="providers">Service providers</h2>
+          <p>
+            We use third-party providers for speech recognition, for the AI model used by Enhanced
+            mode, and for sign-in and our database. They process data only to provide these services
+            to Voice. A named list of providers will be published here before launch.
+          </p>
+
+          <h2 id="device">On your PC</h2>
+          <p>
+            Your sign-in session is stored in Windows Credential Manager. Provider API keys are
+            never sent to or stored on your PC.
+          </p>
+
+          <h2 id="website">This website</h2>
+          <p>
+            This website does not use cookies, analytics, advertising trackers or third-party
+            scripts, and it loads no fonts or files from other domains.
+          </p>
+
+          <h2 id="rights">Your choices and rights</h2>
+          <p>
+            How to access or delete your account and usage data, and how to contact us, will be
+            added here before launch.
+          </p>
+
+          <h2 id="changes">Changes to this notice</h2>
+          <p>
+            When this notice changes, we’ll update the date at the top of this page. Product changes
+            are listed in the <a href="/changelog/">changelog</a>.
+          </p>
+        </div>
+      </div>
+    </main>
+    <!-- @include partials/footer.html -->
+  </body>
+</html>

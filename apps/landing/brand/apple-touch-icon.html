@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- apple-touch-icon (180): full-bleed square; iOS applies its own rounded mask. -->
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, #5b54e8, #7c3aed);
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background: linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent 55%);
+      }
+      svg {
+        position: relative;
+        width: 62vw;
+        height: 62vw;
+      }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="12 12 40 40" aria-hidden="true">
+      <path
+        d="M18 19v9M25 19v17M32 19v25M39 19v17M46 19v9"
+        stroke="#fff"
+        stroke-width="5"
+        stroke-linecap="round"
+        fill="none"
+      />
+    </svg>
+  </body>
+</html>
