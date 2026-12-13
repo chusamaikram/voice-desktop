@@ -341,7 +341,7 @@ export function Providers() {
               value={stt.model}
               maxLength={200}
               placeholder="e.g. nova-3"
-              onChange={(e) => setStt({ ...stt, model: e.target.value })}
+              onChange={(model) => setStt({ ...stt, model })}
               error={touched.stt || stt.model !== data.stt.model ? sttErr.model : undefined}
               hint="Pick a suggestion or type any model the provider supports."
             />
@@ -379,8 +379,8 @@ export function Providers() {
               <Select
                 label="Provider"
                 value={llm.provider}
-                onChange={(e) =>
-                  setLlm(switchLlmProvider(llm, e.target.value as LlmProviderId, data.catalog.llm))
+                onChange={(id) =>
+                  setLlm(switchLlmProvider(llm, id as LlmProviderId, data.catalog.llm))
                 }
                 options={(data.catalog.llm.length
                   ? data.catalog.llm.map((c) => c.id)
@@ -408,7 +408,7 @@ export function Providers() {
                 value={llm.model}
                 maxLength={200}
                 placeholder={llm.provider === 'custom' ? 'Model name' : 'Pick or type a model'}
-                onChange={(e) => setLlm({ ...llm, model: e.target.value })}
+                onChange={(model) => setLlm({ ...llm, model })}
                 error={touched.llm || llm.model !== data.llm.model ? llmErr.model : undefined}
                 hint="Suggestions are a starting point; any model the provider serves works."
               />

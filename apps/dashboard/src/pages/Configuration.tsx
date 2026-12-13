@@ -37,7 +37,6 @@ import {
   toggle,
   type ConfigBlock,
   type ConfigDraft,
-  type Mode,
   type Style,
 } from '../lib/config';
 import { formatDateTime } from '../lib/format';
@@ -362,7 +361,7 @@ export function Configuration() {
                 <Select
                   label="Mode"
                   value={draft.defaultMode}
-                  onChange={(e) => set({ defaultMode: e.target.value as Mode })}
+                  onChange={(v) => set({ defaultMode: v })}
                   options={[
                     { value: 'instant', label: 'Instant' },
                     { value: 'enhanced', label: 'Enhanced', disabled: !saved.enhanceEnabled },
@@ -371,13 +370,15 @@ export function Configuration() {
                 <Select
                   label="Style"
                   value={draft.defaultStyle}
-                  onChange={(e) => set({ defaultStyle: e.target.value as Style })}
+                  onChange={(v) => set({ defaultStyle: v })}
                   options={styleOptions.map((s) => ({ value: s, label: STYLE_LABELS[s] }))}
                 />
                 <Select
                   label="Language"
                   value={draft.defaultLanguage}
-                  onChange={(e) => set({ defaultLanguage: e.target.value })}
+                  onChange={(v) => set({ defaultLanguage: v })}
+                  searchable={enabledLanguages.length > 8}
+                  searchLabel="Filter languages"
                   options={enabledLanguages.map((l) => ({ value: l.code, label: l.label }))}
                 />
               </div>
