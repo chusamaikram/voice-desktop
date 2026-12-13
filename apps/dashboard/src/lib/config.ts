@@ -97,3 +97,124 @@ export function toggle<T extends string>(list: T[], item: T, all: readonly T[]):
   else set.add(item);
   return all.filter((x) => set.has(x));
 }
+
+// ---- Block-wise saving ---------------------------------------------------
+
+export type ConfigBlock = 'limits' | 'languages' | 'enhance' | 'defaults';
+
+/** The PATCH fields each card on the Configuration page owns. */
+export const BLOCK_FIELDS: Record<ConfigBlock, readonly (keyof ConfigDraft)[]> = {
+  limits: ['freeDailyMinutes', 'proDailyMinutes'],
+  languages: ['languages'],
+  enhance: ['enhanceEnabled', 'enhanceStyles'],
+  defaults: ['defaultMode', 'defaultStyle', 'defaultLanguage'],
+};
+
+/** Only this block's changed fields. */
+export function blockPatch(
+  saved: ConfigDraft,
+  draft: ConfigDraft,
+  block: ConfigBlock,
+): ConfigPatch {
+  const all = diffConfig(saved, draft) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of BLOCK_FIELDS[block]) if (key in all) out[key] = all[key];
+  return out as ConfigPatch;
+}
+
+/**
+ * Why this block can't be saved as drafted, checked against what the server
+ * holds for the other blocks (that is what it validates against).
+ */
+export function blockProblem(
+  block: ConfigBlock,
+  draft: ConfigDraft,
+  saved: ConfigDraft,
+): string | null {
+  switch (block) {
+    case 'limits':
+      for (const [n, label] of [
+        [draft.freeDailyMinutes, 'Free'],
+        [draft.proDailyMinutes, 'Pro'],
+      ] as const) {
+        if (!Number.isInteger(n) || n < 1 || n > 1440)
+          return `${label} limit must be 1–1440 minutes.`;
+      }
+      return null;
+    case 'languages':
+      return draft.languages.length === 0 ? 'Enable at least one language.' : null;
+    case 'enhance':
+      return draft.enhanceEnabled && draft.enhanceStyles.length === 0
+        ? 'Enable at least one style, or turn Enhanced mode off.'
+        : null;
+    case 'defaults':
+      if (!saved.languages.includes(draft.defaultLanguage))
+        return 'The default language must be enabled (save Languages first).';
+      if (draft.defaultMode === 'enhanced' && !saved.enhanceEnabled)
+        return 'Default mode can’t be Enhanced while Enhanced mode is off.';
+      if (saved.enhanceStyles.length > 0 && !saved.enhanceStyles.includes(draft.defaultStyle))
+        return 'The default style must be one of the enabled styles.';
+      return null;
+  }
+}
+
+/** Heads-up when saving this block will make the server move a default. */
+export function blockNotes(
+  block: ConfigBlock,
+  draft: ConfigDraft,
+  saved: ConfigDraft,
+  languages: Language[],
+): string[] {
+  const name = (code: string) => languages.find((l) => l.code === code)?.label ?? code;
+  const out: string[] = [];
+  if (block === 'languages' && draft.languages.length > 0) {
+    if (!draft.languages.includes(saved.defaultLanguage)) {
+      out.push(
+        `${name(saved.defaultLanguage)} is the default language; saving moves the default to an enabled language.`,
+      );
+    }
+  }
+  if (block === 'enhance') {
+    if (!draft.enhanceEnabled && saved.defaultMode === 'enhanced') {
+      out.push('Enhanced is the default mode; turning it off moves the default to Instant.');
+    }
+    if (draft.enhanceStyles.length > 0 && !draft.enhanceStyles.includes(saved.defaultStyle)) {
+      out.push(
+        `${saved.defaultStyle} is the default style; saving moves the default to an enabled style.`,
+      );
+    }
+  }
+  return out;
+}
+
+/**
+ * After saving `block`, take the server's values for that block and for any
+ * field the admin hasn't touched; keep unsaved edits in the other blocks.
+ */
+export function rebaseDraft(
+  oldSaved: ConfigDraft,
+  newSaved: ConfigDraft,
+  draft: ConfigDraft,
+  block: ConfigBlock,
+): ConfigDraft {
+  const mine = new Set<keyof ConfigDraft>(BLOCK_FIELDS[block]);
+  const untouched = diffConfig(oldSaved, draft) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(newSaved) as (keyof ConfigDraft)[]) {
+    const v = mine.has(key) || !(key in untouched) ? newSaved[key] : draft[key];
+    out[key] = Array.isArray(v) ? [...v] : v;
+  }
+  return out as ConfigDraft;
+}
+
+/** What the server changed outside `block` when saving it (e.g. a default it moved). */
+export function sideChanges(
+  oldSaved: ConfigDraft,
+  newSaved: ConfigDraft,
+  block: ConfigBlock,
+): ConfigPatch {
+  const mine = new Set<string>(BLOCK_FIELDS[block]);
+  return Object.fromEntries(
+    Object.entries(diffConfig(oldSaved, newSaved)).filter(([k]) => !mine.has(k)),
+  ) as ConfigPatch;
+}
