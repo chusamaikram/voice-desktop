@@ -63,6 +63,18 @@ describe('loadEnv', () => {
     ).toEqual(['https://a.test', 'https://b.test']);
     expect(() => loadEnv({ ...base, CORS_ORIGINS: '*' })).toThrow(/exact origins/);
   });
+  it('allows the Tauri webview origin over http, but no other plain-http host', () => {
+    expect(
+      loadEnv({ ...base, CORS_ORIGINS: 'https://voice.test,http://tauri.localhost' }).corsOrigins,
+    ).toEqual(['https://voice.test', 'http://tauri.localhost']);
+    expect(() => loadEnv({ ...base, CORS_ORIGINS: 'http://voice.test' })).toThrow(/https/);
+    expect(() => loadEnv({ ...base, CORS_ORIGINS: 'http://localhost.evil.test' })).toThrow(/https/);
+    expect(() => loadEnv({ ...base, CORS_ORIGINS: 'http://tauri.localhost.evil.test' })).toThrow(
+      /https/,
+    );
+    // only origins get the *.localhost allowance
+    expect(() => loadEnv({ ...base, SUPABASE_URL: 'http://db.localhost' })).toThrow(/https/);
+  });
   it('rejects bad integers', () => {
     expect(() => loadEnv({ ...base, PORT: 'abc' })).toThrow(/PORT/);
   });

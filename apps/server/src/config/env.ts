@@ -47,14 +47,22 @@ function required(raw: string | undefined, name: string): string {
   return raw.trim();
 }
 
-function httpUrl(raw: string, name: string): string {
+/**
+ * Plain http is allowed only for loopback. Origins may also be a `*.localhost`
+ * name (always loopback, RFC 6761), which is where the Tauri webview runs on
+ * Windows: http://tauri.localhost.
+ */
+function httpUrl(raw: string, name: string, allowLocalhostSubdomains = false): string {
   let u: URL;
   try {
     u = new URL(raw);
   } catch {
     throw new EnvError(`${name} must be a URL`);
   }
-  const local = u.hostname === '127.0.0.1' || u.hostname === 'localhost';
+  const local =
+    u.hostname === '127.0.0.1' ||
+    u.hostname === 'localhost' ||
+    (allowLocalhostSubdomains && u.hostname.endsWith('.localhost'));
   if (u.protocol !== 'https:' && !(local && u.protocol === 'http:')) {
     throw new EnvError(`${name} must use https`);
   }
@@ -78,7 +86,7 @@ function origins(raw: string | undefined): string[] {
     .filter(Boolean);
   for (const o of list) {
     if (o === '*') throw new EnvError('CORS_ORIGINS must list exact origins, not *');
-    httpUrl(o, 'CORS_ORIGINS');
+    httpUrl(o, 'CORS_ORIGINS', true);
   }
   return list;
 }
