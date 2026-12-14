@@ -33,6 +33,8 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: PROVIDER_KEYS_SECRET
+        sync: false
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY

@@ -1,13 +1,18 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import { AdminGate } from './auth/AdminGate';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { SignIn } from './auth/SignIn';
-import { ErrorNote, Layout } from './components/Layout';
+import { Layout } from './components/Layout';
+import { Callout, Spinner, ToastProvider } from './components/ui';
 import { configError } from './lib/supabase';
+import { Configuration } from './pages/Configuration';
+import { NotFound } from './pages/NotFound';
 import { Overview } from './pages/Overview';
-import { Settings } from './pages/Settings';
+import { Profile } from './pages/Profile';
+import { Providers } from './pages/Providers';
 import { UserDetail } from './pages/UserDetail';
 import { Users } from './pages/Users';
 import './styles.css';
@@ -17,29 +22,54 @@ const router = createBrowserRouter([
     path: '/',
     element: <Layout />,
     children: [
-      { index: true, element: <Overview /> },
-      { path: 'users', element: <Users /> },
-      { path: 'users/:id', element: <UserDetail /> },
-      { path: 'settings', element: <Settings /> },
-      { path: '*', element: <ErrorNote text="Page not found." /> },
+      { index: true, element: <Overview />, handle: { title: 'Overview' } },
+      { path: 'users', element: <Users />, handle: { title: 'Users' } },
+      { path: 'users/:id', element: <UserDetail />, handle: { title: 'User' } },
+      { path: 'configuration', element: <Configuration />, handle: { title: 'Configuration' } },
+      { path: 'settings', element: <Navigate to="/configuration" replace /> },
+      { path: 'providers', element: <Providers />, handle: { title: 'AI Providers' } },
+      { path: 'profile', element: <Profile />, handle: { title: 'Profile' } },
+      { path: '*', element: <NotFound />, handle: { title: 'Not found' } },
     ],
   },
 ]);
 
 function Root() {
   const { session, loading } = useAuth();
-  if (configError) return <ErrorNote text={configError} />;
-  if (loading) return <p className="p-6 text-sm text-white/50">Loading…</p>;
+  if (configError) {
+    return (
+      <div className="grid min-h-screen place-items-center p-6">
+        <Callout tone="danger" title="Dashboard isn’t configured" className="max-w-md">
+          {configError}
+        </Callout>
+      </div>
+    );
+  }
+  if (loading) {
+    return (
+      <div className="grid min-h-screen place-items-center" role="status" aria-live="polite">
+        <div className="flex items-center gap-3 text-sm text-fg-muted">
+          <Spinner /> Loading…
+        </div>
+      </div>
+    );
+  }
   if (!session) return <SignIn />;
-  return <RouterProvider router={router} />;
+  return (
+    <AdminGate>
+      <RouterProvider router={router} />
+    </AdminGate>
+  );
 }
 
 const el = document.getElementById('root');
 if (!el) throw new Error('missing #root');
 createRoot(el).render(
   <StrictMode>
-    <AuthProvider>
-      <Root />
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <Root />
+      </AuthProvider>
+    </ToastProvider>
   </StrictMode>,
 );

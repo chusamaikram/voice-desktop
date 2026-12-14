@@ -10,6 +10,19 @@ import type { ConfigRepository } from './modules/config/config.repository.js';
 import configRoutes from './modules/config/config.routes.js';
 import { createConfigService } from './modules/config/config.service.js';
 import type { Enhancer } from './modules/enhance/enhance.types.js';
+import {
+  createOpenAiCompatibleEnhancer,
+  type OpenAiCompatibleOptions,
+} from './modules/enhance/providers/openai-compatible.js';
+import adminProvidersRoutes from './modules/providers/admin-providers.routes.js';
+import type { KeyCipher } from './modules/providers/key-cipher.js';
+import type { ProvidersRepository } from './modules/providers/providers.repository.js';
+import {
+  createProvidersService,
+  type EnvProviders,
+} from './modules/providers/providers.service.js';
+import type { Lookup } from './modules/providers/safe-url.js';
+import { createDeepgramFactory } from './modules/stt/deepgram.client.js';
 import healthRoutes from './modules/health/health.routes.js';
 import { createHealthService, type ReadinessCheck } from './modules/health/health.service.js';
 import meRoutes from './modules/me/me.routes.js';
@@ -27,8 +40,18 @@ import securityPlugin from './plugins/security.js';
 import websocketPlugin from './plugins/websocket.js';
 
 export type AppOptions = {
+  /** Env-configured providers: used until an admin saves provider settings. */
   upstreamFactory: SttUpstreamFactory;
   enhancer: Enhancer | null;
+  providers?: {
+    env: EnvProviders;
+    /** From PROVIDER_KEYS_SECRET; null = keys can't be saved from the dashboard. */
+    cipher: KeyCipher | null;
+    buildStt?: (apiKey: string, model: string) => SttUpstreamFactory;
+    buildLlm?: (opts: OpenAiCompatibleOptions) => Enhancer;
+    fetchImpl?: typeof fetch;
+    lookup?: Lookup;
+  };
   maxSessionSeconds: number;
   rateLimitMax: number;
   auth: {
@@ -41,6 +64,7 @@ export type AppOptions = {
     usage: UsageRepository;
     admin: AdminRepository;
     config: ConfigRepository;
+    providers: ProvidersRepository;
   };
   /** Fallback limits, used only if the admin config row can't be read. */
   limits?: PlanLimits;
@@ -48,6 +72,8 @@ export type AppOptions = {
   /** True behind a reverse proxy (Render) so req.ip is the real client. */
   trustProxy?: boolean;
   logLevel?: string;
+  /** Tests: capture serialized log lines. */
+  logStream?: { write: (line: string) => void };
   version?: string;
   readinessChecks?: ReadinessCheck[];
 };
@@ -66,6 +92,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     logger: {
       level: opts.logLevel ?? 'info',
       redact: ['req.headers.authorization'],
+      ...(opts.logStream && { stream: opts.logStream }),
     },
     bodyLimit: 32 * 1024,
     trustProxy: opts.trustProxy ?? false,
@@ -82,6 +109,20 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const config = createConfigService({
     repo: opts.repos.config,
     fallbackLimits: opts.limits ?? DEFAULT_LIMITS,
+  });
+  const pOpts = opts.providers;
+  const providers = createProvidersService({
+    repo: opts.repos.providers,
+    env: pOpts?.env ?? {
+      deepgram: { apiKey: null, model: 'nova-3' },
+      groq: { apiKey: null, model: 'openai/gpt-oss-20b' },
+    },
+    cipher: pOpts?.cipher ?? null,
+    fallback: { upstreamFactory: opts.upstreamFactory, enhancer: opts.enhancer },
+    buildStt: pOpts?.buildStt ?? createDeepgramFactory,
+    buildLlm: pOpts?.buildLlm ?? createOpenAiCompatibleEnhancer,
+    ...(pOpts?.fetchImpl && { fetchImpl: pOpts.fetchImpl }),
+    ...(pOpts?.lookup && { lookup: pOpts.lookup }),
   });
   const usage = createUsageService({
     repo: opts.repos.usage,
@@ -105,8 +146,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(sttRoutes, {
     prefix: '/v1/stt',
     guards: [authenticate, requireQuota({ usage, active })],
-    upstreamFactory: opts.upstreamFactory,
-    enhancer: opts.enhancer,
+    resolveProviders: (log) => providers.runtime(log),
     maxSessionSeconds: opts.maxSessionSeconds,
     usage,
     active,
@@ -115,6 +155,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(meRoutes, { prefix: '/v1/me', authenticate, usage });
   await app.register(configRoutes, { prefix: '/v1/config', authenticate, config });
   await app.register(adminConfigRoutes, { prefix: '/v1/admin/config', authenticate, config });
+  await app.register(adminProvidersRoutes, {
+    prefix: '/v1/admin/providers',
+    authenticate,
+    providers,
+  });
   await app.register(adminRoutes, {
     prefix: '/v1/admin',
     authenticate,

@@ -34,7 +34,7 @@ All steps here are done by a person. Nothing deploys automatically.
 - `https://voice-server.onrender.com/v1/health/ready` → `{"status":"ready"}` (Supabase reachable)
 - Dashboard loads, admin sign-in works, a non-admin gets "not an admin".
 - Desktop: build with `$env:VOICE_SERVER_URL = "https://voice-server.onrender.com"` set (the address is fixed at compile time), sign in, dictate.
-- Supabase: run `20261215010000_app_config.sql`, then open dashboard **Settings** to set limits and languages.
+- Supabase: run `20261215010000_app_config.sql` and `20261215020000_provider_settings.sql`, then open the dashboard: **Configuration** for limits and languages, **AI Providers** for STT/LLM models and keys (needs `PROVIDER_KEYS_SECRET` on the server). Env keys stay as the fallback.
 
 ## 4. Keep the free instance awake (UptimeRobot)
 

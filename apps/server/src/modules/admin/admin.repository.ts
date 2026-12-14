@@ -22,7 +22,15 @@ export interface AdminRepository {
   listUsers(q: { search: string | null; offset: number; limit: number }): Promise<UserPage>;
   updateUser(id: string, patch: UserPatch): Promise<Profile | null>;
   usageDaily(days: number): Promise<DailySummary[]>;
+  userStats(days: number): Promise<UserStats>;
 }
+
+export type UserStats = {
+  total: number;
+  byPlan: { free: number; pro: number };
+  disabled: number;
+  signups: { day: string; count: number }[];
+};
 
 /** Escape LIKE wildcards so a search for "a_b%" matches literally. */
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -52,6 +60,30 @@ export function createSupabaseAdminRepository(db: SupabaseClient): AdminReposito
         .maybeSingle<Row>();
       if (error) throw new RepositoryError(`profiles update failed: ${error.code}`);
       return data ? toProfile(data) : null;
+    },
+
+    async userStats(days) {
+      const count = async (filter?: { col: 'plan' | 'disabled'; value: string | boolean }) => {
+        let q = db.from('profiles').select('id', { count: 'exact', head: true });
+        if (filter) q = q.eq(filter.col, filter.value);
+        const { count: n, error } = await q;
+        if (error) throw new RepositoryError(`profiles count failed: ${error.code}`);
+        return n ?? 0;
+      };
+      const [total, pro, disabled, signups] = await Promise.all([
+        count(),
+        count({ col: 'plan', value: 'pro' }),
+        count({ col: 'disabled', value: true }),
+        db.rpc('admin_signups_daily', { p_days: days }),
+      ]);
+      if (signups.error) throw new RepositoryError(`admin signups failed: ${signups.error.code}`);
+      const rows = (signups.data ?? []) as { day: string; signups: number | string }[];
+      return {
+        total,
+        byPlan: { free: total - pro, pro },
+        disabled,
+        signups: rows.map((r) => ({ day: r.day, count: Number(r.signups) })),
+      };
     },
 
     async usageDaily(days) {

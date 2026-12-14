@@ -12,6 +12,7 @@ import {
   updateUserBody,
   userDetailResponse,
   userIdParams,
+  userStatsResponse,
 } from './admin.schemas.js';
 
 export type AdminRoutesOptions = {
@@ -31,6 +32,12 @@ const adminRoutes: FastifyPluginAsync<AdminRoutesOptions> = async (
     '/users',
     { schema: { querystring: listUsersQuery, response: { 200: listUsersResponse } } },
     async (req) => service.listUsers(req.query),
+  );
+
+  app.get<{ Querystring: { days: number } }>(
+    '/users/stats',
+    { schema: { querystring: summaryQuery, response: { 200: userStatsResponse } } },
+    async (req) => service.userStats(req.query.days),
   );
 
   app.get<{ Params: { id: string } }>(

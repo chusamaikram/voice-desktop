@@ -1,118 +1,258 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
-import { ErrorNote } from '../components/Layout';
+import { ChartFrame } from '../components/charts/ChartFrame';
+import { ColumnChart, type ColumnPoint } from '../components/charts/ColumnChart';
+import { Avatar } from '../components/Layout';
+import { PageError } from '../components/PageError';
 import { StatTile } from '../components/StatTile';
-import { UsageChart } from '../components/UsageChart';
-import { adminApi, ApiError, type Plan } from '../lib/api';
-import { errorMessage, fillDays, formatCount, formatMinutes } from '../lib/format';
+import {
+  Badge,
+  Button,
+  Callout,
+  Card,
+  ConfirmDialog,
+  IconButton,
+  Select,
+  Skeleton,
+  useToast,
+} from '../components/ui';
+import { IconChevronLeft, IconCopy } from '../components/ui/Icons';
+import { adminApi, apiErrorText, type Plan, type Profile } from '../lib/api';
+import { fillDays, formatCount, formatDay, formatMinutes, formatPercent } from '../lib/format';
 import { useApi } from '../lib/useApi';
+
+const DAYS = 30;
+const PLAN_LABEL: Record<Plan, string> = { free: 'Free', pro: 'Pro' };
+
+type Pending = { kind: 'plan'; plan: Plan } | { kind: 'disabled'; disabled: boolean } | null;
 
 export function UserDetail() {
   const { id = '' } = useParams();
   const { session } = useAuth();
-  const { data, error, reload } = useApi(useCallback(() => adminApi.user(id), [id]));
+  const toast = useToast();
+  const { data, error, loading, reload, setData } = useApi(
+    useCallback(() => adminApi.user(id), [id]),
+  );
+  const [pending, setPending] = useState<Pending>(null);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
-  if (error) return <ErrorNote text={error} />;
-  if (!data) return <p className="text-sm text-white/50">Loading…</p>;
+  if (error && !data) return <PageError text={error} onRetry={reload} />;
+
+  const back = (
+    <Link
+      to="/users"
+      className="mb-4 inline-flex items-center gap-1 rounded-md text-sm text-fg-muted hover:text-fg"
+    >
+      <IconChevronLeft size={14} /> All users
+    </Link>
+  );
+
+  if (!data || (loading && data.profile.id !== id)) {
+    return (
+      <div aria-busy="true">
+        {back}
+        <Card className="flex items-center gap-4 p-6">
+          <Skeleton className="size-14 rounded-full" />
+          <div className="grid flex-1 gap-2">
+            <Skeleton className="h-5 w-64" />
+            <Skeleton className="h-3.5 w-40" />
+          </div>
+        </Card>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <StatTile key={i} label=" " value="" loading />
+          ))}
+        </div>
+        <Skeleton className="mt-4 h-72 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
   const { profile, usage } = data;
   const isSelf = session?.user.id === profile.id;
+  const name = profile.email ?? 'this user';
 
-  const update = async (patch: { plan?: Plan; disabled?: boolean }) => {
+  const apply = async (patch: { plan?: Plan; disabled?: boolean }) => {
     setSaving(true);
-    setSaveError(null);
     try {
-      await adminApi.updateUser(profile.id, patch);
-      reload();
+      const next: Profile = await adminApi.updateUser(profile.id, patch);
+      setData({ ...data, profile: next });
+      setPending(null);
+      if (patch.plan) toast.success(`Plan changed to ${PLAN_LABEL[patch.plan]}`, name);
+      else if (patch.disabled !== undefined)
+        toast.success(patch.disabled ? 'Account disabled' : 'Account enabled', name);
+      // Limits depend on plan; refresh usage numbers.
+      if (patch.plan) reload();
     } catch (e) {
-      setSaveError(errorMessage(e instanceof ApiError ? e.code : 'error'));
+      toast.error('Couldn’t update the user', apiErrorText(e));
+      setPending(null);
     } finally {
       setSaving(false);
     }
   };
 
-  const days = fillDays(usage.days, 30, (day) => ({
+  const days = fillDays(usage.days, DAYS, (day) => ({
     day,
     audioMs: 0,
     sessions: 0,
     outputChars: 0,
   }));
+  const points: ColumnPoint[] = days.map((d) => ({
+    key: d.day,
+    label: formatDay(d.day),
+    value: d.audioMs / 60_000,
+    lines: [formatMinutes(d.audioMs), `${formatCount(d.sessions)} dictations`],
+  }));
+  const totalMs = days.reduce((n, d) => n + d.audioMs, 0);
+  const totalSessions = days.reduce((n, d) => n + d.sessions, 0);
 
   return (
-    <div className="grid gap-4">
-      <Link to="/users" className="text-sm text-white/50 hover:text-white">
-        ← Users
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold">{profile.email ?? '(no email)'}</h1>
-          <p className="text-xs text-white/40">
-            Joined {new Date(profile.createdAt).toLocaleDateString('en-US')} · {profile.id}
+    <div>
+      {back}
+      <Card className="flex flex-wrap items-center gap-5 p-6">
+        <Avatar email={profile.email} size={56} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="truncate text-xl font-semibold tracking-tight text-fg">
+              {profile.email ?? '(no email)'}
+            </h1>
+            <Badge tone={profile.plan === 'pro' ? 'accent' : 'neutral'}>
+              {PLAN_LABEL[profile.plan]}
+            </Badge>
+            {profile.disabled ? (
+              <Badge tone="danger" dot>
+                Disabled
+              </Badge>
+            ) : (
+              <Badge tone="success" dot>
+                Active
+              </Badge>
+            )}
+            {isSelf && <Badge tone="info">You</Badge>}
+          </div>
+          <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-fg-muted">
+            Joined{' '}
+            {new Date(profile.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}
+            <span aria-hidden="true">·</span>
+            <code className="font-mono">{profile.id}</code>
+            <IconButton
+              label="Copy user ID"
+              className="size-6"
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(profile.id)
+                  .then(() => toast.info('User ID copied'))
+                  .catch(() => toast.error('Couldn’t copy'))
+              }
+            >
+              <IconCopy size={13} />
+            </IconButton>
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-white/60" htmlFor="plan">
-            Plan
-          </label>
-          <select
-            id="plan"
+        <div className="flex flex-wrap items-end gap-3">
+          <Select
+            label="Plan"
+            className="w-32"
             value={profile.plan}
             disabled={saving}
-            onChange={(e) => void update({ plan: e.target.value as Plan })}
-            className="rounded-lg bg-white/10 px-3 py-1.5 text-sm"
-          >
-            <option value="free">Free</option>
-            <option value="pro">Pro</option>
-          </select>
-          <button
-            type="button"
+            onChange={(e) => setPending({ kind: 'plan', plan: e.target.value as Plan })}
+            options={[
+              { value: 'free', label: 'Free' },
+              { value: 'pro', label: 'Pro' },
+            ]}
+          />
+          <Button
+            variant={profile.disabled ? 'secondary' : 'danger'}
             disabled={saving || (isSelf && !profile.disabled)}
-            title={isSelf ? 'You can’t disable your own account' : undefined}
-            onClick={() => {
-              const disable = !profile.disabled;
-              if (disable && !window.confirm(`Disable ${profile.email ?? 'this user'}?`)) return;
-              void update({ disabled: disable });
-            }}
-            className={`rounded-lg px-3 py-1.5 text-sm disabled:opacity-40 ${
-              profile.disabled ? 'bg-white/10 hover:bg-white/15' : 'bg-red-600/80 hover:bg-red-600'
-            }`}
+            title={isSelf && !profile.disabled ? 'You can’t disable your own account' : undefined}
+            onClick={() => setPending({ kind: 'disabled', disabled: !profile.disabled })}
+            className="h-10"
           >
             {profile.disabled ? 'Enable account' : 'Disable account'}
-          </button>
+          </Button>
         </div>
-      </div>
-      {saveError && <ErrorNote text={saveError} />}
+      </Card>
+
       {profile.disabled && (
-        <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">
-          ● Disabled: this user can’t dictate or use the app.
+        <Callout tone="danger" className="mt-4" title="This account is disabled">
+          The user can’t dictate or use the app until you enable it again.
+        </Callout>
+      )}
+      {isSelf && !profile.disabled && (
+        <p className="mt-3 text-xs text-fg-muted">
+          This is your account, so it can’t be disabled here.
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatTile
           label="Used today"
           value={formatMinutes(usage.todayMs)}
-          hint={`of ${formatMinutes(usage.dailyLimitMs)} daily limit`}
+          hint={`${formatPercent(usage.todayMs, usage.dailyLimitMs)} of ${formatMinutes(usage.dailyLimitMs)} daily limit`}
         />
-        <StatTile
-          label="Dictation, 30 days"
-          value={formatMinutes(days.reduce((n, d) => n + d.audioMs, 0))}
-        />
-        <StatTile
-          label="Dictations, 30 days"
-          value={formatCount(days.reduce((n, d) => n + d.sessions, 0))}
-        />
+        <StatTile label={`Minutes, ${DAYS} days`} value={formatMinutes(totalMs)} />
+        <StatTile label={`Dictations, ${DAYS} days`} value={formatCount(totalSessions)} />
       </div>
-      <UsageChart
-        title="Dictation minutes, last 30 days"
-        format={formatMinutes}
-        points={days.map((d) => ({
-          day: d.day,
-          value: d.audioMs,
-          detail: `${formatCount(d.sessions)} dictations`,
-        }))}
+
+      <div className="mt-4">
+        <ChartFrame
+          title="Dictation minutes per day"
+          subtitle={`Last ${DAYS} days (UTC)`}
+          table={{
+            columns: ['Day (UTC)', 'Minutes', 'Dictations'],
+            rows: days.map((d) => ({
+              key: d.day,
+              cells: [formatDay(d.day), formatMinutes(d.audioMs), formatCount(d.sessions)],
+            })),
+          }}
+        >
+          <ColumnChart points={points} label="Dictation minutes per day" />
+        </ChartFrame>
+      </div>
+
+      <ConfirmDialog
+        open={pending?.kind === 'plan'}
+        onClose={() => setPending(null)}
+        busy={saving}
+        title={pending?.kind === 'plan' ? `Move to ${PLAN_LABEL[pending.plan]}?` : ''}
+        description={
+          pending?.kind === 'plan' ? (
+            <>
+              <span className="text-fg">{name}</span> gets the {PLAN_LABEL[pending.plan]} daily
+              limit right away.
+            </>
+          ) : undefined
+        }
+        confirmLabel="Change plan"
+        onConfirm={() => pending?.kind === 'plan' && void apply({ plan: pending.plan })}
+      />
+      <ConfirmDialog
+        open={pending?.kind === 'disabled'}
+        onClose={() => setPending(null)}
+        busy={saving}
+        variant={pending?.kind === 'disabled' && pending.disabled ? 'danger' : 'primary'}
+        title={
+          pending?.kind === 'disabled' && pending.disabled
+            ? 'Disable this account?'
+            : 'Enable this account?'
+        }
+        description={
+          pending?.kind === 'disabled' && pending.disabled ? (
+            <>
+              <span className="text-fg">{name}</span> will be blocked from dictating and using the
+              app. You can enable them again at any time.
+            </>
+          ) : (
+            <>
+              <span className="text-fg">{name}</span> will be able to use the app again.
+            </>
+          )
+        }
+        confirmLabel={
+          pending?.kind === 'disabled' && pending.disabled ? 'Disable account' : 'Enable account'
+        }
+        onConfirm={() => pending?.kind === 'disabled' && void apply({ disabled: pending.disabled })}
       />
     </div>
   );

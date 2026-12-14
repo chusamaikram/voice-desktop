@@ -66,4 +66,17 @@ describe('loadEnv', () => {
   it('rejects bad integers', () => {
     expect(() => loadEnv({ ...base, PORT: 'abc' })).toThrow(/PORT/);
   });
+
+  it('validates PROVIDER_KEYS_SECRET without echoing it', () => {
+    expect(loadEnv(base).providerKeysSecret).toBeNull();
+    const good = Buffer.alloc(32, 7).toString('base64');
+    expect(loadEnv({ ...base, PROVIDER_KEYS_SECRET: good }).providerKeysSecret).toBe(good);
+    const short = Buffer.alloc(16, 7).toString('base64');
+    expect(() => loadEnv({ ...base, PROVIDER_KEYS_SECRET: short })).toThrow(/PROVIDER_KEYS_SECRET/);
+    try {
+      loadEnv({ ...base, PROVIDER_KEYS_SECRET: short });
+    } catch (e) {
+      expect(String(e)).not.toContain(short);
+    }
+  });
 });

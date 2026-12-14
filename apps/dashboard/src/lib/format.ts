@@ -52,7 +52,29 @@ export function errorMessage(code: string): string {
       return 'You can’t disable your own account.';
     case 'rate_limited':
       return 'Too many requests. Wait a moment.';
+    case 'invalid_config':
+      return 'The server refused those settings.';
+    case 'encryption_unavailable':
+      return 'The server can’t store keys yet. Set PROVIDER_KEYS_SECRET on the server.';
+    case 'network':
+      return 'Can’t reach the server. Check your connection.';
     default:
       return 'Something went wrong. Try again.';
   }
+}
+
+/** "26–50 of 340" for one page of a result set. */
+export function formatPageRange(page: number, limit: number, total: number): string {
+  if (total <= 0) return '0 results';
+  const from = Math.min(total, (page - 1) * limit + 1);
+  const to = Math.min(total, page * limit);
+  return `${formatCount(from)}–${formatCount(to)} of ${formatCount(total)}`;
+}
+
+/** Date and time in the admin's locale, e.g. "Dec 14, 2026, 3:04 PM". */
+export function formatDateTime(iso: string | number | null | undefined): string {
+  if (iso === null || iso === undefined || iso === '') return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 }
