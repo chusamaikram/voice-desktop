@@ -21,21 +21,36 @@ and an app token. See `docs/decisions/0001-audio-via-server-proxy.md`.
 
 Create `apps/server/.env` (never commit it) with these variables:
 
-| Variable              | Required | Default              | Notes                                |
-| --------------------- | -------- | -------------------- | ------------------------------------ |
-| `APP_API_TOKEN`       | yes      |                      | Random, 32+ chars. Desktop sends it. |
-| `DEEPGRAM_API_KEY`    | yes      |                      |                                      |
-| `DEEPGRAM_MODEL`      | no       | `nova-3`             |                                      |
-| `GROQ_API_KEY`        | no       |                      | Empty = Enhanced mode disabled       |
-| `GROQ_MODEL`          | no       | `openai/gpt-oss-20b` |                                      |
-| `HOST`                | no       | `127.0.0.1`          | `0.0.0.0` on Render                  |
-| `PORT`                | no       | `3000`               |                                      |
-| `TRUST_PROXY`         | no       | `false`              | `true` on Render (real client IPs)   |
-| `RATE_LIMIT_MAX`      | no       | `60`                 | Per IP per minute                    |
-| `MAX_SESSION_SECONDS` | no       | `300`                | Hard cap per dictation               |
-| `LOG_LEVEL`           | no       | `info`               | Transcript text is never logged      |
+| Variable                    | Required | Default              | Notes                                   |
+| --------------------------- | -------- | -------------------- | --------------------------------------- |
+| `SUPABASE_URL`              | yes      |                      | `https://<ref>.supabase.co`             |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes      |                      | Server only. Never in desktop/dashboard |
+| `ALLOW_STATIC_TOKEN`        | no       | `false`              | Dev only; refused in production         |
+| `APP_API_TOKEN`             | if above |                      | Dev token, 24+ chars                    |
+| `FREE_DAILY_MINUTES`        | no       | `30`                 | Daily audio quota, free plan            |
+| `PRO_DAILY_MINUTES`         | no       | `600`                | Daily audio quota, pro plan             |
+| `CORS_ORIGINS`              | no       | Tauri webview + Vite | Comma list of exact origins             |
+| `DEEPGRAM_API_KEY`          | yes      |                      |                                         |
+| `DEEPGRAM_MODEL`            | no       | `nova-3`             |                                         |
+| `GROQ_API_KEY`              | no       |                      | Empty = Enhanced mode disabled          |
+| `GROQ_MODEL`                | no       | `openai/gpt-oss-20b` |                                         |
+| `HOST`                      | no       | `127.0.0.1`          | `0.0.0.0` on Render                     |
+| `PORT`                      | no       | `3000`               |                                         |
+| `TRUST_PROXY`               | no       | `false`              | `true` on Render (real client IPs)      |
+| `RATE_LIMIT_MAX`            | no       | `60`                 | Per IP per minute                       |
+| `MAX_SESSION_SECONDS`       | no       | `300`                | Hard cap per dictation                  |
+| `LOG_LEVEL`                 | no       | `info`               | Transcript text is never logged         |
 
-Generate a token in PowerShell:
+### Supabase setup (once)
+
+1. **Database:** run `supabase/migrations/20261214000000_profiles_and_usage.sql` in the Supabase SQL editor (or `supabase db push`). It creates `profiles` and `usage_events` with row-level security.
+2. **Email codes:** Authentication → Email Templates. In both **Magic Link** and **Confirm signup**, replace the link with the code, e.g. `<p>Your Voice code: {{ .Token }}</p>`. Otherwise users get a link instead of a code.
+3. **Keys:** Project Settings → API. The server needs the URL and the service role key (`apps/server/.env`). The desktop needs the URL and the publishable/anon key in `apps/desktop/.env.local`:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+4. **Admins** (for the dashboard): see the SQL comment at the end of the migration. Users must sign in again afterwards.
+
+For local development without Supabase sign-in, set `ALLOW_STATIC_TOKEN=true` + `APP_API_TOKEN` on the server and the same value as `VOICE_API_TOKEN` for the desktop. Generate a token in PowerShell:
 
 ```powershell
 -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
@@ -87,11 +102,13 @@ these steps use Vite + cargo directly.
 npm run dev -w apps/desktop
 ```
 
-In a second PowerShell window (the token must match the server's `APP_API_TOKEN`):
+In a second PowerShell window:
 
 ```powershell
-$env:VOICE_API_TOKEN = "<same token>"; cd apps/desktop/src-tauri; cargo run
+cd apps/desktop/src-tauri; cargo run
 ```
+
+Sign in with your email: Voice sends a one-time code (see Supabase setup). The session is kept in Windows Credential Manager, so you stay signed in. Dev without Supabase: set `$env:VOICE_API_TOKEN` to the server's `APP_API_TOKEN` before `cargo run` and leave the `VITE_SUPABASE_*` values unset.
 
 Optional: `$env:VOICE_SERVER_URL = "https://your-server.onrender.com"` (default
 `http://127.0.0.1:3000`; also editable in the app).

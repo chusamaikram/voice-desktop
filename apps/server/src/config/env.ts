@@ -3,7 +3,6 @@ export type Env = {
   host: string;
   port: number;
   logLevel: string;
-  appApiToken: string;
   deepgramApiKey: string;
   deepgramModel: string;
   groqApiKey: string | null;
@@ -11,9 +10,21 @@ export type Env = {
   rateLimitMax: number;
   maxSessionSeconds: number;
   trustProxy: boolean;
+  /** Supabase project URL and server (service role / secret) key. */
+  supabaseUrl: string;
+  supabaseServiceRoleKey: string;
+  /** Development only: accept APP_API_TOKEN as a dev user. Refused in production. */
+  allowStaticToken: boolean;
+  appApiToken: string | null;
+  freeDailyMinutes: number;
+  proDailyMinutes: number;
+  corsOrigins: string[];
 };
 
 export class EnvError extends Error {}
+
+/** Tauri's webview origin on Windows, plus the Vite dev server. */
+export const DEFAULT_CORS_ORIGINS = ['http://tauri.localhost', 'http://127.0.0.1:1420'];
 
 function int(raw: string | undefined, name: string, def: number, min: number, max: number): number {
   if (raw === undefined || raw === '') return def;
@@ -29,18 +40,52 @@ function required(raw: string | undefined, name: string): string {
   return raw.trim();
 }
 
+function httpUrl(raw: string, name: string): string {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    throw new EnvError(`${name} must be a URL`);
+  }
+  const local = u.hostname === '127.0.0.1' || u.hostname === 'localhost';
+  if (u.protocol !== 'https:' && !(local && u.protocol === 'http:')) {
+    throw new EnvError(`${name} must use https`);
+  }
+  return raw.replace(/\/+$/, '');
+}
+
+function origins(raw: string | undefined): string[] {
+  if (!raw?.trim()) return DEFAULT_CORS_ORIGINS;
+  const list = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const o of list) {
+    if (o === '*') throw new EnvError('CORS_ORIGINS must list exact origins, not *');
+    httpUrl(o, 'CORS_ORIGINS');
+  }
+  return list;
+}
+
 /** Validates process env at startup. Error messages name variables, never values. */
 export function loadEnv(src: Record<string, string | undefined> = process.env): Env {
-  const appApiToken = required(src.APP_API_TOKEN, 'APP_API_TOKEN');
-  if (appApiToken.length < 24) throw new EnvError('APP_API_TOKEN must be at least 24 characters');
+  const nodeEnv = src.NODE_ENV ?? 'development';
+  const allowStaticToken = src.ALLOW_STATIC_TOKEN === 'true';
+  if (allowStaticToken && nodeEnv === 'production') {
+    throw new EnvError('ALLOW_STATIC_TOKEN must not be true in production');
+  }
+  let appApiToken: string | null = null;
+  if (allowStaticToken) {
+    appApiToken = required(src.APP_API_TOKEN, 'APP_API_TOKEN');
+    if (appApiToken.length < 24) throw new EnvError('APP_API_TOKEN must be at least 24 characters');
+  }
 
   const groq = src.GROQ_API_KEY?.trim();
   return {
-    nodeEnv: src.NODE_ENV ?? 'development',
+    nodeEnv,
     host: src.HOST?.trim() || '127.0.0.1',
     port: int(src.PORT, 'PORT', 3000, 1, 65535),
     logLevel: src.LOG_LEVEL?.trim() || 'info',
-    appApiToken,
     deepgramApiKey: required(src.DEEPGRAM_API_KEY, 'DEEPGRAM_API_KEY'),
     deepgramModel: src.DEEPGRAM_MODEL?.trim() || 'nova-3',
     groqApiKey: groq ? groq : null,
@@ -48,5 +93,12 @@ export function loadEnv(src: Record<string, string | undefined> = process.env): 
     rateLimitMax: int(src.RATE_LIMIT_MAX, 'RATE_LIMIT_MAX', 60, 1, 10_000),
     maxSessionSeconds: int(src.MAX_SESSION_SECONDS, 'MAX_SESSION_SECONDS', 300, 5, 3600),
     trustProxy: src.TRUST_PROXY === 'true',
+    supabaseUrl: httpUrl(required(src.SUPABASE_URL, 'SUPABASE_URL'), 'SUPABASE_URL'),
+    supabaseServiceRoleKey: required(src.SUPABASE_SERVICE_ROLE_KEY, 'SUPABASE_SERVICE_ROLE_KEY'),
+    allowStaticToken,
+    appApiToken,
+    freeDailyMinutes: int(src.FREE_DAILY_MINUTES, 'FREE_DAILY_MINUTES', 30, 1, 1440),
+    proDailyMinutes: int(src.PRO_DAILY_MINUTES, 'PRO_DAILY_MINUTES', 600, 1, 1440),
+    corsOrigins: origins(src.CORS_ORIGINS),
   };
 }

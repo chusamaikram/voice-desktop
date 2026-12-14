@@ -1,23 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { buildApp, type AppOptions } from '../../../src/app.js';
+import type { AppOptions } from '../../../src/app.js';
 import { createHealthService } from '../../../src/modules/health/health.service.js';
-import { FakeUpstream, TOKEN } from '../../helpers/index.js';
+import { makeTestApp } from '../../helpers/fakes.js';
 
 let app: FastifyInstance | null = null;
 
 async function makeApp(extra: Partial<AppOptions> = {}) {
-  app = await buildApp({
-    appApiToken: TOKEN,
-    upstreamFactory: new FakeUpstream().factory,
-    enhancer: null,
-    maxSessionSeconds: 60,
-    rateLimitMax: 3,
-    logLevel: 'silent',
-    version: '1.2.3',
-    ...extra,
-  });
-  await app.ready();
+  ({ app } = await makeTestApp({ rateLimitMax: 3, version: '1.2.3', ...extra }));
   return app;
 }
 

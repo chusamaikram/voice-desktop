@@ -1,6 +1,7 @@
 mod audio;
 pub mod focus;
 pub mod insert;
+pub mod secure_store;
 mod settings;
 mod state;
 mod stream;
@@ -38,7 +39,10 @@ struct AppState {
     phase: Mutex<Phase>,
     settings: Mutex<Settings>,
     settings_path: PathBuf,
-    token: Option<String>,
+    /// Supabase access token from the signed-in UI (refreshed by supabase-js).
+    auth_token: Mutex<Option<String>>,
+    /// Development only: VOICE_API_TOKEN, used when nobody is signed in.
+    dev_token: Option<String>,
     active: Mutex<Active>,
     /// When the current shortcut press began, while the key is held.
     pressed_at: Mutex<Option<Instant>>,
@@ -78,6 +82,18 @@ struct Snapshot {
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Signed-in user's token, else the dev token, else nothing.
+fn current_token(st: &AppState) -> Option<String> {
+    lock(&st.auth_token)
+        .clone()
+        .or_else(|| st.dev_token.clone())
+}
+
+/// Access tokens are JWTs: compact, no whitespace, a few KB at most.
+fn valid_access_token(t: &str) -> bool {
+    !t.is_empty() && t.len() <= 8192 && t.bytes().all(|b| b.is_ascii_graphic())
 }
 
 /// Moves to `to` if allowed, emits it, and shows/hides the indicator.
@@ -128,13 +144,10 @@ fn start_dictation(app: &AppHandle) {
     let st = app.state::<AppState>();
     // Before any of our UI appears: remember where the text should go.
     *lock(&st.target_window) = focus::foreign_foreground_window();
-    let Some(token) = st.token.clone() else {
+    let Some(token) = current_token(&st) else {
         set_phase(app, Phase::Connecting, None);
-        set_phase(
-            app,
-            Phase::Error,
-            Some("Server token missing: set VOICE_API_TOKEN.".into()),
-        );
+        set_phase(app, Phase::Error, Some("Sign in to Voice first.".into()));
+        show_main(app);
         return;
     };
     if !set_phase(app, Phase::Connecting, None) {
@@ -373,7 +386,7 @@ fn get_snapshot(state: tauri::State<'_, AppState>) -> Snapshot {
     Snapshot {
         phase: *lock(&state.phase),
         settings: lock(&state.settings).clone(),
-        token_configured: state.token.is_some(),
+        token_configured: current_token(&state).is_some(),
         last_result: lock(&state.last_result).clone(),
     }
 }
@@ -426,6 +439,38 @@ fn pause_shortcut(app: AppHandle) -> Result<(), String> {
 fn resume_shortcut(app: AppHandle) -> Result<(), String> {
     let accel = lock(&app.state::<AppState>().settings).shortcut.clone();
     register_shortcut(&app, &accel)
+}
+
+/// The UI calls this whenever the Supabase session changes (sign in,
+/// refresh, sign out). The token only lives in memory here.
+#[tauri::command]
+fn set_access_token(
+    state: tauri::State<'_, AppState>,
+    token: Option<String>,
+) -> Result<(), String> {
+    if let Some(t) = &token {
+        if !valid_access_token(t) {
+            return Err("Invalid token".into());
+        }
+    }
+    *lock(&state.auth_token) = token;
+    Ok(())
+}
+
+// Session storage for supabase-js, backed by Windows Credential Manager.
+#[tauri::command]
+fn secure_get(key: String) -> Result<Option<String>, String> {
+    secure_store::get(&secure_store::KeyringStore, &key)
+}
+
+#[tauri::command]
+fn secure_set(key: String, value: String) -> Result<(), String> {
+    secure_store::set(&secure_store::KeyringStore, &key, &value)
+}
+
+#[tauri::command]
+fn secure_remove(key: String) -> Result<(), String> {
+    secure_store::remove(&secure_store::KeyringStore, &key)
 }
 
 // ---------- setup ----------
@@ -529,14 +574,15 @@ pub fn run() {
             let handle = app.handle().clone();
             let settings_path = app.path().app_config_dir()?.join("settings.json");
             let settings = Settings::load(&settings_path);
-            let token = std::env::var("VOICE_API_TOKEN")
+            let dev_token = std::env::var("VOICE_API_TOKEN")
                 .ok()
                 .filter(|t| !t.trim().is_empty());
             app.manage(AppState {
                 phase: Mutex::new(Phase::Idle),
                 settings: Mutex::new(settings.clone()),
                 settings_path,
-                token,
+                auth_token: Mutex::new(None),
+                dev_token,
                 active: Mutex::new(Active::default()),
                 pressed_at: Mutex::new(None),
                 last_result: Mutex::new(None),
@@ -568,7 +614,11 @@ pub fn run() {
             cancel_dictation,
             save_settings,
             pause_shortcut,
-            resume_shortcut
+            resume_shortcut,
+            set_access_token,
+            secure_get,
+            secure_set,
+            secure_remove
         ])
         .run(tauri::generate_context!())
         .expect("error while running Voice");

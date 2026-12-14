@@ -3,7 +3,11 @@ import { EnvError, loadEnv } from '../../src/config/env.js';
 import { TOKEN } from '../helpers/index.js';
 
 describe('loadEnv', () => {
-  const base = { APP_API_TOKEN: TOKEN, DEEPGRAM_API_KEY: 'dg' };
+  const base = {
+    DEEPGRAM_API_KEY: 'dg',
+    SUPABASE_URL: 'https://example.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'svc',
+  };
   it('applies defaults', () => {
     const env = loadEnv(base);
     expect(env).toMatchObject({
@@ -14,10 +18,50 @@ describe('loadEnv', () => {
       groqModel: 'openai/gpt-oss-20b',
     });
   });
-  it('requires the token and deepgram key, without echoing values', () => {
-    expect(() => loadEnv({ DEEPGRAM_API_KEY: 'dg' })).toThrow(EnvError);
-    expect(() => loadEnv({ APP_API_TOKEN: TOKEN })).toThrow(/DEEPGRAM_API_KEY/);
-    expect(() => loadEnv({ ...base, APP_API_TOKEN: 'short' })).toThrow(/at least 24/);
+  it('requires provider and Supabase settings, without echoing values', () => {
+    expect(() => loadEnv({ ...base, DEEPGRAM_API_KEY: undefined })).toThrow(/DEEPGRAM_API_KEY/);
+    expect(() => loadEnv({ ...base, SUPABASE_URL: undefined })).toThrow(/SUPABASE_URL/);
+    expect(() => loadEnv({ ...base, SUPABASE_SERVICE_ROLE_KEY: '' })).toThrow(
+      /SUPABASE_SERVICE_ROLE_KEY/,
+    );
+    try {
+      loadEnv({ ...base, SUPABASE_URL: 'not a url secret-value' });
+    } catch (e) {
+      expect(e).toBeInstanceOf(EnvError);
+      expect(String(e)).not.toContain('secret-value');
+    }
+  });
+  it('requires https for Supabase except on localhost', () => {
+    expect(() => loadEnv({ ...base, SUPABASE_URL: 'http://example.supabase.co' })).toThrow(/https/);
+    expect(loadEnv({ ...base, SUPABASE_URL: 'http://127.0.0.1:54321/' }).supabaseUrl).toBe(
+      'http://127.0.0.1:54321',
+    );
+  });
+  it('static token is opt-in, needs a strong token and is refused in production', () => {
+    expect(loadEnv(base)).toMatchObject({ allowStaticToken: false, appApiToken: null });
+    expect(() => loadEnv({ ...base, ALLOW_STATIC_TOKEN: 'true' })).toThrow(/APP_API_TOKEN/);
+    expect(() => loadEnv({ ...base, ALLOW_STATIC_TOKEN: 'true', APP_API_TOKEN: 'short' })).toThrow(
+      /at least 24/,
+    );
+    expect(loadEnv({ ...base, ALLOW_STATIC_TOKEN: 'true', APP_API_TOKEN: TOKEN })).toMatchObject({
+      allowStaticToken: true,
+      appApiToken: TOKEN,
+    });
+    expect(() =>
+      loadEnv({
+        ...base,
+        NODE_ENV: 'production',
+        ALLOW_STATIC_TOKEN: 'true',
+        APP_API_TOKEN: TOKEN,
+      }),
+    ).toThrow(/production/);
+  });
+  it('parses CORS origins and rejects wildcards', () => {
+    expect(loadEnv(base).corsOrigins).toContain('http://tauri.localhost');
+    expect(
+      loadEnv({ ...base, CORS_ORIGINS: 'https://a.test, https://b.test' }).corsOrigins,
+    ).toEqual(['https://a.test', 'https://b.test']);
+    expect(() => loadEnv({ ...base, CORS_ORIGINS: '*' })).toThrow(/exact origins/);
   });
   it('rejects bad integers', () => {
     expect(() => loadEnv({ ...base, PORT: 'abc' })).toThrow(/PORT/);
