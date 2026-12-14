@@ -12,12 +12,12 @@ Status: **approved 2026-12-14**. Decisions: email OTP sign-in; admin dashboard a
 
 ## Delivery: one branch and one PR per phase
 
-| Phase | Branch | Ships |
-| --- | --- | --- |
-| 1 | `refactor/server-structure` | New folder layout, `/v1/health` + `/v1/health/ready`, same behaviour, all tests green |
-| 2 | `feat/supabase-auth` | DB schema + RLS, JWT verification, desktop sign-in, usage logging, per-user limits |
-| 3 | `feat/admin-dashboard` | `apps/dashboard` web app + `/v1/admin/*` API |
-| 4 | `chore/render-deploy` | `render.yaml`, production build/start, deploy docs |
+| Phase | Branch                      | Ships                                                                                 |
+| ----- | --------------------------- | ------------------------------------------------------------------------------------- |
+| 1     | `refactor/server-structure` | New folder layout, `/v1/health` + `/v1/health/ready`, same behaviour, all tests green |
+| 2     | `feat/supabase-auth`        | DB schema + RLS, JWT verification, desktop sign-in, usage logging, per-user limits    |
+| 3     | `feat/admin-dashboard`      | `apps/dashboard` web app + `/v1/admin/*` API                                          |
+| 4     | `chore/render-deploy`       | `render.yaml`, production build/start, deploy docs                                    |
 
 Each PR goes through `/pre-pr-check`; phases 2–4 also through `/security-review`. Humans merge and deploy.
 
@@ -116,14 +116,14 @@ Rules: routes only parse/validate and call a service; services hold logic and ne
 
 ## New dependencies (exact versions verified and pinned at implementation time)
 
-| Package | Where | Why | Why existing deps can't |
-| --- | --- | --- | --- |
-| `@supabase/supabase-js` | server, desktop UI, dashboard | Auth (OTP, sessions, refresh), DB access | Nothing in repo talks to Supabase |
-| `jose` | server | Local JWKS JWT verification (fast, no per-request network) | Node `crypto` has no JWKS/JWT handling. Dropped if supabase-js `getClaims()` covers it |
-| `fastify-plugin` | server | Register plugins without encapsulation (standard Fastify pattern) | Already a transitive dep of Fastify plugins, made explicit |
-| `@fastify/cors` | server | Dashboard calls the API from a browser | Fastify has no CORS built in |
-| `keyring` (Rust) | desktop | Store the session in Windows Credential Manager | No secure OS storage in current deps |
-| `react-router` | dashboard | Page routing | Desktop has one screen and no router |
+| Package                 | Where                         | Why                                                               | Why existing deps can't                                                                |
+| ----------------------- | ----------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `@supabase/supabase-js` | server, desktop UI, dashboard | Auth (OTP, sessions, refresh), DB access                          | Nothing in repo talks to Supabase                                                      |
+| `jose`                  | server                        | Local JWKS JWT verification (fast, no per-request network)        | Node `crypto` has no JWKS/JWT handling. Dropped if supabase-js `getClaims()` covers it |
+| `fastify-plugin`        | server                        | Register plugins without encapsulation (standard Fastify pattern) | Already a transitive dep of Fastify plugins, made explicit                             |
+| `@fastify/cors`         | server                        | Dashboard calls the API from a browser                            | Fastify has no CORS built in                                                           |
+| `keyring` (Rust)        | desktop                       | Store the session in Windows Credential Manager                   | No secure OS storage in current deps                                                   |
+| `react-router`          | dashboard                     | Page routing                                                      | Desktop has one screen and no router                                                   |
 
 ## Risks
 

@@ -1,0 +1,75 @@
+# Render Blueprint for Voice. Creating services, entering secret values and
+# deploying are done by a person in the Render dashboard; nothing here holds a
+# secret. Fields with `sync: false` are prompted for when the Blueprint is
+# applied and stored only in Render.
+#
+# NOTE: written 2026-12-14 while render.com docs were unreachable from the dev
+# machine; check field names against https://render.com/docs/blueprint-spec
+# when applying. Auto-deploy is off on purpose (ZAPTA: deploys are human).
+
+services:
+  # ---------- API + dictation WebSocket ----------
+  - type: web
+    name: voice-server
+    runtime: node
+    plan: free # move to "starter" (no spin-down) when there are real users
+    region: virginia # close to Deepgram's main API; measure Frankfurt too
+    buildCommand: npm ci --include=dev && npm run build -w apps/server
+    startCommand: npm run start -w apps/server
+    healthCheckPath: /v1/health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0 # Render injects PORT; the server reads it
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: LOG_LEVEL
+        value: info
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Exact origins, comma separated: the dashboard URL plus http://tauri.localhost
+      - key: CORS_ORIGINS
+        sync: false
+
+  # ---------- Admin dashboard (static SPA) ----------
+  - type: web
+    name: voice-dashboard
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build -w apps/dashboard
+    staticPublishPath: apps/dashboard/dist
+    autoDeployTrigger: 'off'
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex
+    envVars:
+      # Public values, baked into the build. Never the service role key.
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
