@@ -5,7 +5,7 @@ import type { DailyUsage, UsageEvent, UsageRepository } from './usage.repository
 export type PlanLimits = Record<Plan, { dailyMinutes: number }>;
 
 export type UsageService = {
-  dailyLimitMs(plan: Plan): number;
+  dailyLimitMs(plan: Plan): Promise<number>;
   /** Audio used since 00:00 UTC today. */
   usedTodayMs(userId: string): Promise<number>;
   remainingTodayMs(user: AuthUser): Promise<number>;
@@ -21,18 +21,22 @@ export const startOfUtcDay = (t: number): Date => {
 
 export function createUsageService(opts: {
   repo: UsageRepository;
-  limits: PlanLimits;
+  /** Fixed limits, or a live source (admin-managed config). */
+  limits: PlanLimits | (() => Promise<PlanLimits>);
   now?: () => number;
 }): UsageService {
   const now = opts.now ?? Date.now;
-  const dailyLimitMs = (plan: Plan) => opts.limits[plan].dailyMinutes * 60_000;
+  const { limits } = opts;
+  const dailyLimitMs = async (plan: Plan) =>
+    (typeof limits === 'function' ? await limits() : limits)[plan].dailyMinutes * 60_000;
   const usedTodayMs = (userId: string) => opts.repo.audioMsSince(userId, startOfUtcDay(now()));
 
   return {
     dailyLimitMs,
     usedTodayMs,
     async remainingTodayMs(user) {
-      return Math.max(0, dailyLimitMs(user.plan) - (await usedTodayMs(user.id)));
+      const [limit, used] = await Promise.all([dailyLimitMs(user.plan), usedTodayMs(user.id)]);
+      return Math.max(0, limit - used);
     },
     record(event, log) {
       opts.repo.insert(event).catch((err: unknown) => {

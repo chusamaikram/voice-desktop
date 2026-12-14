@@ -68,7 +68,11 @@ export type SessionDeps = {
   send: (msg: ServerMessage) => void;
   close: () => void;
   onComplete?: (metrics: SessionMetrics) => void;
+  /** Admin policy for the start message (enabled languages/styles). */
+  checkStart?: (start: StartMessage) => StartCheck;
 };
+
+export type StartCheck = { start: StartMessage; warning?: string } | { error: string };
 
 type Phase = 'awaiting_start' | 'streaming' | 'finishing' | 'done';
 
@@ -85,6 +89,7 @@ export class DictationSession {
   private sttLatencyMs: number | null = null;
   private enhanceLatencyMs: number | null = null;
   private timedOut = false;
+  private policyWarning: string | undefined;
   private completed = false;
 
   constructor(private readonly deps: SessionDeps) {}
@@ -101,7 +106,10 @@ export class DictationSession {
     if (this.phase === 'awaiting_start') {
       const start = parseStart(msg);
       if (!start) return this.fail('bad_request', 'invalid start message');
-      this.begin(start);
+      const checked = this.deps.checkStart?.(start) ?? { start };
+      if ('error' in checked) return this.fail('bad_request', checked.error);
+      this.policyWarning = checked.warning;
+      this.begin(checked.start);
     } else if (type === 'stop') {
       this.stop();
     } else if (type === 'cancel') {
@@ -194,7 +202,9 @@ export class DictationSession {
       this.deps.log.warn({ err: err.message }, 'stt upstream dropped mid-session');
     }
 
-    const result = await this.maybeEnhance(raw);
+    const enhanced = await this.maybeEnhance(raw);
+    const warning = enhanced.warning ?? (raw ? this.policyWarning : undefined);
+    const result = warning ? { ...enhanced, warning } : enhanced;
     this.deps.log.info(
       {
         durationMs: Date.now() - this.startedAt,

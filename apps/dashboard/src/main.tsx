@@ -7,6 +7,7 @@ import { SignIn } from './auth/SignIn';
 import { ErrorNote, Layout } from './components/Layout';
 import { configError } from './lib/supabase';
 import { Overview } from './pages/Overview';
+import { Settings } from './pages/Settings';
 import { UserDetail } from './pages/UserDetail';
 import { Users } from './pages/Users';
 import './styles.css';
@@ -19,6 +20,7 @@ const router = createBrowserRouter([
       { index: true, element: <Overview /> },
       { path: 'users', element: <Users /> },
       { path: 'users/:id', element: <UserDetail /> },
+      { path: 'settings', element: <Settings /> },
       { path: '*', element: <ErrorNote text="Page not found." /> },
     ],
   },

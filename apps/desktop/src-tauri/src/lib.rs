@@ -78,6 +78,8 @@ struct Snapshot {
     settings: Settings,
     token_configured: bool,
     last_result: Option<ResultPayload>,
+    /// Read-only: where account/config requests go.
+    server_url: String,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -189,10 +191,11 @@ fn start_dictation(app: &AppHandle) {
         enhance: settings.enhance(),
     };
     let app = app.clone();
+    let server_url = settings::server_url();
     tauri::async_runtime::spawn(async move {
         let ev_app = app.clone();
         let result = stream::run(
-            &settings.server_url,
+            &server_url,
             &token,
             start,
             audio_rx,
@@ -388,6 +391,7 @@ fn get_snapshot(state: tauri::State<'_, AppState>) -> Snapshot {
         settings: lock(&state.settings).clone(),
         token_configured: current_token(&state).is_some(),
         last_result: lock(&state.last_result).clone(),
+        server_url: settings::server_url(),
     }
 }
 

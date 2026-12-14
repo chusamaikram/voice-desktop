@@ -6,6 +6,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** Server-written hint for the admin, e.g. why settings were refused. */
+    readonly detail?: string,
   ) {
     super(code);
   }
@@ -42,13 +44,18 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     },
   });
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new ApiError(res.status, body.error ?? 'error');
+    const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
+    throw new ApiError(res.status, body.error ?? 'error', body.detail);
   }
   return (await res.json()) as T;
 }
 
+import type { AdminConfig, ConfigPatch } from './config';
+
 export const adminApi = {
+  config: () => api<AdminConfig>('/v1/admin/config'),
+  updateConfig: (patch: ConfigPatch) =>
+    api<AdminConfig>('/v1/admin/config', { method: 'PATCH', body: JSON.stringify(patch) }),
   summary: (days = 14) => api<Summary>(`/v1/admin/usage/summary?days=${days}`),
   users: (q: { page: number; limit: number; search: string }) => {
     const p = new URLSearchParams({ page: String(q.page), limit: String(q.limit) });

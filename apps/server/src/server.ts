@@ -3,6 +3,7 @@ import { buildApp } from './app.js';
 import { EnvError, loadEnv } from './config/env.js';
 import { createServerSupabase, supabaseReachable } from './lib/supabase.js';
 import { createSupabaseAdminRepository } from './modules/admin/admin.repository.js';
+import { createSupabaseConfigRepository } from './modules/config/config.repository.js';
 import { createSupabaseTokenVerifier } from './modules/auth/supabase-token.verifier.js';
 import { createGroqEnhancer } from './modules/enhance/providers/groq.js';
 import { createDeepgramFactory } from './modules/stt/deepgram.client.js';
@@ -47,6 +48,7 @@ async function main() {
       users: createSupabaseUsersRepository(db),
       usage: createSupabaseUsageRepository(db),
       admin: createSupabaseAdminRepository(db),
+      config: createSupabaseConfigRepository(db),
     },
     limits: {
       free: { dailyMinutes: env.freeDailyMinutes },

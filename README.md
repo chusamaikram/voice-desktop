@@ -21,25 +21,25 @@ and an app token. See `docs/decisions/0001-audio-via-server-proxy.md`.
 
 Create `apps/server/.env` (never commit it) with these variables:
 
-| Variable                    | Required | Default              | Notes                                   |
-| --------------------------- | -------- | -------------------- | --------------------------------------- |
-| `SUPABASE_URL`              | yes      |                      | `https://<ref>.supabase.co`             |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes      |                      | Server only. Never in desktop/dashboard |
-| `ALLOW_STATIC_TOKEN`        | no       | `false`              | Dev only; refused in production         |
-| `APP_API_TOKEN`             | if above |                      | Dev token, 24+ chars                    |
-| `FREE_DAILY_MINUTES`        | no       | `30`                 | Daily audio quota, free plan            |
-| `PRO_DAILY_MINUTES`         | no       | `600`                | Daily audio quota, pro plan             |
-| `CORS_ORIGINS`              | no       | Tauri webview + Vite | Comma list of exact origins             |
-| `DEEPGRAM_API_KEY`          | yes      |                      |                                         |
-| `DEEPGRAM_MODEL`            | no       | `nova-3`             |                                         |
-| `GROQ_API_KEY`              | no       |                      | Empty = Enhanced mode disabled          |
-| `GROQ_MODEL`                | no       | `openai/gpt-oss-20b` |                                         |
-| `HOST`                      | no       | `127.0.0.1`          | `0.0.0.0` on Render                     |
-| `PORT`                      | no       | `3000`               |                                         |
-| `TRUST_PROXY`               | no       | `false`              | `true` on Render (real client IPs)      |
-| `RATE_LIMIT_MAX`            | no       | `60`                 | Per IP per minute                       |
-| `MAX_SESSION_SECONDS`       | no       | `300`                | Hard cap per dictation                  |
-| `LOG_LEVEL`                 | no       | `info`               | Transcript text is never logged         |
+| Variable                    | Required | Default              | Notes                                                                              |
+| --------------------------- | -------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `SUPABASE_URL`              | yes      |                      | `https://<ref>.supabase.co`                                                        |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes      |                      | Server only. Never in desktop/dashboard                                            |
+| `ALLOW_STATIC_TOKEN`        | no       | `false`              | Dev only; refused in production                                                    |
+| `APP_API_TOKEN`             | if above |                      | Dev token, 24+ chars                                                               |
+| `FREE_DAILY_MINUTES`        | no       | `30`                 | Fallback free quota if `app_config` is unreadable (admins set it in the dashboard) |
+| `PRO_DAILY_MINUTES`         | no       | `600`                | Fallback pro quota, same as above                                                  |
+| `CORS_ORIGINS`              | no       | Tauri webview + Vite | Comma list of exact origins                                                        |
+| `DEEPGRAM_API_KEY`          | yes      |                      |                                                                                    |
+| `DEEPGRAM_MODEL`            | no       | `nova-3`             |                                                                                    |
+| `GROQ_API_KEY`              | no       |                      | Empty = Enhanced mode disabled                                                     |
+| `GROQ_MODEL`                | no       | `openai/gpt-oss-20b` |                                                                                    |
+| `HOST`                      | no       | `127.0.0.1`          | `0.0.0.0` on Render                                                                |
+| `PORT`                      | no       | `3000`               |                                                                                    |
+| `TRUST_PROXY`               | no       | `false`              | `true` on Render (real client IPs)                                                 |
+| `RATE_LIMIT_MAX`            | no       | `60`                 | Per IP per minute                                                                  |
+| `MAX_SESSION_SECONDS`       | no       | `300`                | Hard cap per dictation                                                             |
+| `LOG_LEVEL`                 | no       | `info`               | Transcript text is never logged                                                    |
 
 ### Supabase setup (once)
 
@@ -110,8 +110,7 @@ cd apps/desktop/src-tauri; cargo run
 
 Sign in with your email: Voice sends a one-time code (see Supabase setup). The session is kept in Windows Credential Manager, so you stay signed in. Dev without Supabase: set `$env:VOICE_API_TOKEN` to the server's `APP_API_TOKEN` before `cargo run` and leave the `VITE_SUPABASE_*` values unset.
 
-Optional: `$env:VOICE_SERVER_URL = "https://your-server.onrender.com"` (default
-`http://127.0.0.1:3000`; also editable in the app).
+Server address: users can't change it. A release build uses `VOICE_SERVER_URL` set **when compiling** (e.g. `$env:VOICE_SERVER_URL = "https://your-server.onrender.com"` before `npx tauri build`); default `http://127.0.0.1:3000`. Debug builds also read it at runtime. Languages, Enhanced mode and limits are set by admins in the dashboard (**Settings**).
 
 Use it: focus any text field, press **Ctrl+Shift+Space**, speak, press again (or hold while
 speaking and release). Closing the window keeps it in the tray; quit from the tray icon.

@@ -27,13 +27,14 @@ export function createAdminService(deps: {
     async getUser(id: string) {
       const profile = await deps.usersRepo.getById(id);
       if (!profile) throw notFound();
-      const [todayMs, days] = await Promise.all([
+      const [todayMs, days, dailyLimitMs] = await Promise.all([
         deps.usage.usedTodayMs(id),
         deps.usage.daily(id, 30),
+        deps.usage.dailyLimitMs(profile.plan),
       ]);
       return {
         profile,
-        usage: { todayMs, dailyLimitMs: deps.usage.dailyLimitMs(profile.plan), days },
+        usage: { todayMs, dailyLimitMs, days },
       };
     },
 
