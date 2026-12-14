@@ -59,3 +59,13 @@ it checks Supabase (cached 30 s).
 - Dictation concurrency limits are in memory: keep **one** server instance until they move to a
   shared store.
 - Consider the region again with real latency numbers from your users.
+
+## 6. Website on Vercel instead (optional)
+
+`vercel.json` deploys the website (landing at `/`, dashboard at `/admin`) the same way as the
+`voice-web` service: it runs `npm run build:web`, serves `apps/landing/dist`, rewrites `/admin/*`
+to the dashboard and sets the same security headers. Keep **Root Directory** empty (the repo
+root), then set `SITE_URL`, `DOWNLOAD_URL`, `VITE_API_URL`, `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` in the Vercel project. Add the Vercel origin (e.g.
+`https://<project>.vercel.app`) to the server's `CORS_ORIGINS`. Headers live in two places now:
+change `render.yaml` and `vercel.json` together.
