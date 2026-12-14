@@ -30,6 +30,7 @@ export const DEFAULT_CORS_ORIGINS = [
   'http://tauri.localhost',
   'http://127.0.0.1:1420',
   'http://127.0.0.1:5173', // dashboard dev server
+  'http://127.0.0.1:5180', // landing dev server (proxies /admin to the dashboard)
 ];
 
 function int(raw: string | undefined, name: string, def: number, min: number, max: number): number {

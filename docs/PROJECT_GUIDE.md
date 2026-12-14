@@ -118,7 +118,7 @@ voice-desktop/
 └─ package.json         workspaces, shared dev tools, root scripts
 ```
 
-Root scripts: `dev:server`, `dev:desktop`, `dev:dashboard`, `dev:landing`, `build`, `typecheck`, `test`, `lint`, `format`, `format:check`.
+Root scripts: `dev:server`, `dev:desktop`, `dev:dashboard`, `dev:landing`, `build`, `build:web` (landing + dashboard into one site), `typecheck`, `test`, `lint`, `format`, `format:check`.
 
 ## 4. Desktop app (`apps/desktop`)
 
@@ -243,6 +243,16 @@ apps/server/
 **Caching:** profiles, app config and provider settings are cached for 30 s and cleared on admin save. Changes reach dictation within 30 s; a running dictation is never changed mid-way.
 
 ## 6. Admin dashboard (`apps/dashboard`)
+
+**Where it lives:** `https://<site>/admin/dashboard`, on the same site as the landing page (Vite `base: '/admin/'`, router `basename: '/admin'`). `/admin` redirects to `/admin/dashboard`; every page asks for an admin sign-in first. The landing page has no links to it, and `/admin` sends `noindex`. Real protection is server-side: every `/v1/admin/*` call checks the admin role.
+
+| URL                                | Page               |
+| ---------------------------------- | ------------------ |
+| `/admin/dashboard`                 | Overview           |
+| `/admin/users`, `/admin/users/:id` | Users, user detail |
+| `/admin/configuration`             | Configuration      |
+| `/admin/providers`                 | AI Providers       |
+| `/admin/profile`                   | Profile            |
 
 A static React single-page app. It talks only to the Voice API (with the admin's Supabase token) and to Supabase Auth for sign-in.
 
@@ -559,12 +569,12 @@ See the README for the quick start. Details:
 - **Run order:** server, desktop (Vite, then `cargo run` in `src-tauri`), dashboard, landing.
 - **Ports:**
 
-  | Port         | Part       |
-  | ------------ | ---------- |
-  | 3000         | API        |
-  | 1420         | desktop UI |
-  | 5173         | dashboard  |
-  | Vite default | landing    |
+  | Port         | Part                           |
+  | ------------ | ------------------------------ |
+  | 3000         | API                            |
+  | 1420         | desktop UI                     |
+  | 5173         | dashboard (`/admin/dashboard`) |
+  | Vite default | landing                        |
 
 - **npm on Windows:** if PowerShell blocks `npm.ps1`, use `npm.cmd` / `npx.cmd`.
 - **Rust:** run cargo with `%USERPROFILE%\.cargo\bin` on `PATH`. The Tauri CLI's native module may be blocked by Windows Application Control on some machines, so the README uses Vite + cargo directly.
@@ -597,17 +607,16 @@ Tests use synthetic data only. External services are faked in tests; nothing cal
 
 Render Blueprint `render.yaml`. All services have auto-deploy off; deploys are a human action.
 
-| Service           | Type             | Notes                                                                    |
-| ----------------- | ---------------- | ------------------------------------------------------------------------ |
-| `voice-server`    | Node web service | health check `/v1/health`; secrets `sync: false`                         |
-| `voice-dashboard` | static site      | SPA rewrite, security headers                                            |
-| `voice-landing`   | static site      | strict CSP, HSTS, long cache for `/assets/*`; `SITE_URL`, `DOWNLOAD_URL` |
+| Service        | Type             | Notes                                                                                                                                                          |
+| -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `voice-server` | Node web service | health check `/v1/health`; secrets `sync: false`                                                                                                               |
+| `voice-web`    | static site      | `npm run build:web`: landing at `/`, dashboard at `/admin` (SPA rewrite). Strict CSP on landing pages, separate CSP + `noindex` + `no-store` on `/admin`, HSTS |
 
 Step by step, including the UptimeRobot keep-alive and Supabase steps: [deploy.md](deploy.md). After the first deploy:
 
 - run all migrations;
 - set `PROVIDER_KEYS_SECRET`;
-- set `CORS_ORIGINS` to the dashboard origin;
+- set `CORS_ORIGINS` to the website origin (it serves the dashboard at `/admin`);
 - build the desktop with `VOICE_SERVER_URL` set to the API URL.
 
 ## 17. Conventions

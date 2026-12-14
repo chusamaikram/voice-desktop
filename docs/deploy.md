@@ -13,16 +13,18 @@ All steps here are done by a person. Nothing deploys automatically.
 1. Render dashboard → **New → Blueprint** → pick this repository and branch.
 2. Render reads `render.yaml` and asks for each `sync: false` value:
 
-| Service         | Variable                        | Value                                                         |
-| --------------- | ------------------------------- | ------------------------------------------------------------- |
-| voice-server    | `DEEPGRAM_API_KEY`              | Deepgram key                                                  |
-| voice-server    | `GROQ_API_KEY`                  | Groq key (empty = Enhanced mode off)                          |
-| voice-server    | `SUPABASE_URL`                  | `https://<ref>.supabase.co`                                   |
-| voice-server    | `SUPABASE_SERVICE_ROLE_KEY`     | Service role / secret key. **Server only.**                   |
-| voice-server    | `CORS_ORIGINS`                  | `https://voice-dashboard.onrender.com,http://tauri.localhost` |
-| voice-dashboard | `VITE_API_URL`                  | `https://voice-server.onrender.com`                           |
-| voice-dashboard | `VITE_SUPABASE_URL`             | same as above                                                 |
-| voice-dashboard | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable / anon key                                        |
+| Service      | Variable                        | Value                                                                      |
+| ------------ | ------------------------------- | -------------------------------------------------------------------------- |
+| voice-server | `DEEPGRAM_API_KEY`              | Deepgram key                                                               |
+| voice-server | `GROQ_API_KEY`                  | Groq key (empty = Enhanced mode off)                                       |
+| voice-server | `SUPABASE_URL`                  | `https://<ref>.supabase.co`                                                |
+| voice-server | `SUPABASE_SERVICE_ROLE_KEY`     | Service role / secret key. **Server only.**                                |
+| voice-server | `CORS_ORIGINS`                  | `https://voice-web.onrender.com,http://tauri.localhost` (your site origin) |
+| voice-web    | `VITE_API_URL`                  | `https://voice-server.onrender.com`                                        |
+| voice-web    | `VITE_SUPABASE_URL`             | same as above                                                              |
+| voice-web    | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable / anon key                                                     |
+| voice-web    | `SITE_URL`                      | the site origin, e.g. `https://voice-web.onrender.com`                     |
+| voice-web    | `DOWNLOAD_URL`                  | empty until the installer is published                                     |
 
 3. Deploy both services manually (**Manual Deploy → Deploy latest commit**).
 
@@ -32,7 +34,7 @@ All steps here are done by a person. Nothing deploys automatically.
 
 - `https://voice-server.onrender.com/v1/health` → `{"status":"ok",...}`
 - `https://voice-server.onrender.com/v1/health/ready` → `{"status":"ready"}` (Supabase reachable)
-- Dashboard loads, admin sign-in works, a non-admin gets "not an admin".
+- `/` shows the landing page; `/admin/dashboard` shows the admin sign-in; admin sign-in works and a non-admin gets "not an admin".
 - Desktop: build with `$env:VOICE_SERVER_URL = "https://voice-server.onrender.com"` set (the address is fixed at compile time), sign in, dictate.
 - Supabase: run `20261215010000_app_config.sql` and `20261215020000_provider_settings.sql`, then open the dashboard: **Configuration** for limits and languages, **AI Providers** for STT/LLM models and keys (needs `PROVIDER_KEYS_SECRET` on the server). Env keys stay as the fallback.
 

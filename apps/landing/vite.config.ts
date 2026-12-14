@@ -54,7 +54,14 @@ function sitePages(): Plugin {
 export default defineConfig({
   appType: 'mpa',
   plugins: [sitePages(), tailwindcss()],
-  server: { port: 5180, strictPort: true, host: '127.0.0.1' },
+  server: {
+    port: 5180,
+    strictPort: true,
+    host: '127.0.0.1',
+    // Same layout as production: landing at /, dashboard at /admin. Requests
+    // for /admin go to the dashboard dev server (npm run dev:dashboard).
+    proxy: { '/admin': { target: 'http://127.0.0.1:5173', ws: true } },
+  },
   preview: { port: 5181, strictPort: true, host: '127.0.0.1' },
   build: {
     target: 'es2022',

@@ -20,7 +20,7 @@ import {
 type NavItem = { to: string; label: string; icon: ComponentType<IconProps>; end?: boolean };
 
 const NAV: NavItem[] = [
-  { to: '/', label: 'Overview', icon: IconOverview, end: true },
+  { to: '/dashboard', label: 'Overview', icon: IconOverview, end: true },
   { to: '/users', label: 'Users', icon: IconUsers },
   { to: '/configuration', label: 'Configuration', icon: IconSliders },
   { to: '/providers', label: 'AI Providers', icon: IconSparkles },
