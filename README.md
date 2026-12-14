@@ -47,7 +47,22 @@ Run it:
 npm run dev:server
 ```
 
-Check: `http://127.0.0.1:3000/v1/health` returns `{"status":"ok"}`.
+Check: `http://127.0.0.1:3000/v1/health` returns `{"status":"ok","uptime":…,"version":…}` (liveness, used for keep-alive pings) and `/v1/health/ready` returns `{"status":"ready"}` (dependencies reachable, `503` otherwise).
+
+### Server layout
+
+```
+apps/server/src/
+  app.ts          composition root: plugins, then modules under /v1
+  server.ts       process entry, graceful shutdown
+  config/         validated environment
+  plugins/        cross-cutting, registered once (errors, security, websocket)
+  middleware/     route hooks (auth checks run before WebSocket upgrade)
+  modules/<name>/ feature folders: *.routes.ts -> *.service.ts -> clients
+  lib/            shared helpers (AppError, token compare)
+```
+
+Routes validate input and call services; services never touch request/reply; provider clients sit behind small interfaces so tests use fakes. Tests in `apps/server/test` mirror this layout.
 
 ### Smoke test with real providers (no desktop needed)
 

@@ -1,7 +1,20 @@
+import { readFileSync } from 'node:fs';
 import { buildApp } from './app.js';
 import { EnvError, loadEnv } from './config/env.js';
-import { createGroqEnhancer } from './llm/groq.js';
-import { createDeepgramFactory } from './stt/deepgram.js';
+import { createGroqEnhancer } from './modules/enhance/providers/groq.js';
+import { createDeepgramFactory } from './modules/stt/deepgram.client.js';
+
+/** package.json version; src/ and dist/ are both one level below it. */
+function readVersion(): string {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+      version?: string;
+    };
+    return pkg.version ?? '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
 
 async function main() {
   let env;
@@ -25,6 +38,7 @@ async function main() {
     rateLimitMax: env.rateLimitMax,
     trustProxy: env.trustProxy,
     logLevel: env.logLevel,
+    version: readVersion(),
   });
 
   const shutdown = async (signal: string) => {

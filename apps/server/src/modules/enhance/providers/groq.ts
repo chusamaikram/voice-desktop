@@ -1,26 +1,12 @@
-import {
-  buildSystemPrompt,
-  buildUserMessage,
-  cleanModelOutput,
-  type EnhanceStyle,
-} from './prompts.js';
+import { buildSystemPrompt, buildUserMessage, cleanModelOutput } from '../prompts.js';
+import { EnhanceError, type Enhancer } from '../enhance.types.js';
+
+export { EnhanceError, type Enhancer };
 
 // Docs (verified 2026-12-13):
 //   https://console.groq.com/docs/api-reference#chat-create
 //   https://console.groq.com/docs/models  (llama-3.x shut down 2026-08-16; gpt-oss-20b is the replacement)
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-
-export type Enhancer = (text: string, style: EnhanceStyle) => Promise<string>;
-
-export class EnhanceError extends Error {
-  constructor(
-    message: string,
-    /** True for 429 / 5xx / timeout / network: a fallback provider may help. */
-    readonly retryable: boolean,
-  ) {
-    super(message);
-  }
-}
 
 export type GroqOptions = {
   apiKey: string;
