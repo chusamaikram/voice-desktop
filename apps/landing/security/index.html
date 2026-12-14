@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @include partials/head.html title="Security — how Voice protects keys, sessions and data" description="How Voice for Windows handles security: provider API keys stay on our servers, sign-in sessions live in Windows Credential Manager, and transcripts are not stored." path="/security/" -->
+    <!-- @include partials/breadcrumb-ld.html crumb="Security" path="/security/" -->
+  </head>
+  <body>
+    <!-- @include partials/loader.html -->
+    <!-- @include partials/header.html -->
+    <main id="main">
+      <!-- @include partials/page-hero.html crumb="Security" heading="Security" intro="How Voice keeps keys, sessions and your words safe." -->
+      <div class="container-x pb-24">
+        <div class="prose-voice">
+          <!-- @include partials/draft-banner.html -->
+
+          <h2 id="keys">API keys stay on our servers</h2>
+          <p>
+            Voice uses paid speech-recognition and AI providers. Their API keys are kept on our
+            servers and are never shipped inside the app or stored on your PC. The app sends your
+            dictation to Voice’s servers, which call the providers for you.
+          </p>
+
+          <h2 id="sessions">Sign-in and sessions</h2>
+          <p>
+            You sign in with your email and a one-time code, so there is no Voice password to leak
+            or reuse. Your session is stored in Windows Credential Manager rather than in a plain
+            file.
+          </p>
+
+          <h2 id="data">Minimal data</h2>
+          <p>
+            Voice does not store your transcripts. We record only your usage in minutes, to apply
+            your plan’s daily limit. See the <a href="/privacy/">privacy notice</a> for details.
+          </p>
+
+          <h2 id="limits">Usage limits</h2>
+          <p>
+            Every account has a daily dictation limit ({{FREE_MIN}} minutes on Free, {{PRO_MIN}} on
+            Pro), enforced on our servers and reset daily at 00:00 UTC.
+          </p>
+
+          <h2 id="website">This website</h2>
+          <ul>
+            <li>No third-party scripts, analytics, trackers or cookies.</li>
+            <li>Fonts and files are served from this domain only.</li>
+            <li>A strict Content Security Policy that allows scripts from this site only.</li>
+          </ul>
+
+          <h2 id="report">Reporting a vulnerability</h2>
+          <p>A contact address for security reports will be published here before launch.</p>
+        </div>
+      </div>
+    </main>
+    <!-- @include partials/footer.html -->
+  </body>
+</html>

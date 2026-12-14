@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @include partials/head.html title="Download Voice for Windows 10 and 11" description="Download Voice, the voice-typing app for Windows 10 and 11. System requirements, what to expect on first run, and the status of the signed installer." path="/download/" -->
+    <!-- @include partials/breadcrumb-ld.html crumb="Download" path="/download/" -->
+  </head>
+  <body>
+    <!-- @include partials/loader.html -->
+    <!-- @include partials/header.html -->
+    <main id="main">
+      <!-- @include partials/page-hero.html crumb="Download" heading="Download Voice for Windows" intro="One small app for Windows 10 and 11. Install it, sign in with your email, and press Ctrl+Shift+Space in any app." -->
+
+      <section class="pb-20" aria-labelledby="installer-title">
+        <div class="container-x grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+          <article class="card relative isolate overflow-hidden p-7 sm:p-10">
+            <div class="aurora opacity-60" aria-hidden="true"></div>
+            <!-- @if DOWNLOAD_URL -->
+            <h2 id="installer-title" class="text-2xl font-semibold tracking-tight">
+              Voice for Windows
+            </h2>
+            <p class="mt-3 max-w-lg text-fg-muted">
+              Signed installer for Windows 10 and 11 (64-bit). Free plan included: {{FREE_MIN}}
+              minutes of dictation a day.
+            </p>
+            <a class="btn btn-primary btn-lg mt-8" href="{{DOWNLOAD_URL}}" data-download>
+              <!-- @include partials/download-icon.html -->
+              Download for Windows
+            </a>
+            <!-- @else -->
+            <span class="label-chip accent">Coming soon</span>
+            <h2 id="installer-title" class="mt-4 text-2xl font-semibold tracking-tight">
+              The signed Windows installer is almost ready
+            </h2>
+            <p class="mt-3 max-w-lg text-fg-muted">
+              We’re finishing code signing so Windows can verify the installer before you run it.
+              This page will link the download as soon as it’s published, along with its version and
+              checksum.
+            </p>
+            <p class="mt-6 text-sm text-fg-subtle">
+              Meanwhile, see <a class="link" href="/changelog/">what’s already shipped</a> or read
+              <a class="link" href="/#how-it-works">how Voice works</a>.
+            </p>
+            <!-- @endif -->
+          </article>
+
+          <aside class="card p-7 sm:p-8" aria-labelledby="req-title">
+            <h2 id="req-title" class="text-lg font-semibold">System requirements</h2>
+            <ul class="check-list mt-5 space-y-3 text-[0.95rem] text-fg-muted">
+              <li>Windows 10 or Windows 11</li>
+              <li>A microphone</li>
+              <li>An internet connection</li>
+              <li>An email address to sign in</li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section border-t border-line" aria-labelledby="first-run-title">
+        <div class="container-x">
+          <h2 id="first-run-title" class="display-2 max-w-2xl">Your first minute with Voice</h2>
+          <ol class="mt-10 grid gap-5 md:grid-cols-3">
+            <li class="card p-6">
+              <span class="step-num" aria-hidden="true">1</span>
+              <h3 class="mt-4 font-semibold">Sign in with your email</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                Enter your email and the one-time code we send you. No password to remember.
+              </p>
+            </li>
+            <li class="card p-6">
+              <span class="step-num" aria-hidden="true">2</span>
+              <h3 class="mt-4 font-semibold">Click into any text box</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                An email, a chat, a document or a code editor: wherever your cursor is.
+              </p>
+            </li>
+            <li class="card p-6">
+              <span class="step-num" aria-hidden="true">3</span>
+              <h3 class="mt-4 font-semibold">
+                Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd>
+              </h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                Tap to start and stop, or hold to talk. Words appear live as you speak.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+    </main>
+    <!-- @include partials/footer.html -->
+  </body>
+</html>

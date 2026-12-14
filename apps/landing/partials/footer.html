@@ -1,0 +1,37 @@
+<footer class="border-t border-line">
+  <div class="container-x grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <a href="/" class="inline-flex items-center gap-2.5 rounded-lg" aria-label="Voice, home">
+        <!-- @include partials/logo.html id="ftr" -->
+        <span class="text-[1.1rem] font-semibold tracking-tight">Voice</span>
+      </a>
+      <p class="mt-4 max-w-xs text-[0.92rem] text-fg-muted">
+        Voice typing for Windows. Speak anywhere; your words appear live where your cursor is.
+      </p>
+    </div>
+    <nav aria-labelledby="footer-product">
+      <h2 id="footer-product" class="text-sm font-semibold text-fg">Product</h2>
+      <ul class="mt-4 space-y-2.5">
+        <li><a class="footer-link" href="/download/">Download</a></li>
+        <li><a class="footer-link" href="/#features">Features</a></li>
+        <li><a class="footer-link" href="/#pricing">Pricing</a></li>
+        <li><a class="footer-link" href="/#faq">FAQ</a></li>
+        <li><a class="footer-link" href="/changelog/">Changelog</a></li>
+      </ul>
+    </nav>
+    <nav aria-labelledby="footer-legal">
+      <h2 id="footer-legal" class="text-sm font-semibold text-fg">Trust</h2>
+      <ul class="mt-4 space-y-2.5">
+        <li><a class="footer-link" href="/privacy/">Privacy</a></li>
+        <li><a class="footer-link" href="/security/">Security</a></li>
+        <li><a class="footer-link" href="/terms/">Terms</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div
+    class="container-x flex flex-col gap-2 border-t border-line py-6 text-sm text-fg-subtle sm:flex-row sm:justify-between"
+  >
+    <p>© {{YEAR}} Voice. All rights reserved.</p>
+    <p>Made for Windows 10 and 11.</p>
+  </div>
+</footer>

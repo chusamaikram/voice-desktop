@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" width="220" height="64" role="img" aria-label="Voice">
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b54e8"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="vs" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#vg)"/>
+  <rect width="64" height="64" rx="16" fill="url(#vs)"/>
+  <path d="M18 19v9M25 19v17M32 19v25M39 19v17M46 19v9" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <text x="80" y="45" fill="#eceef4" font-family="'Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,sans-serif" font-size="40" font-weight="650" letter-spacing="-1">Voice</text>
+</svg>

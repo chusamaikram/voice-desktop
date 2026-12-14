@@ -1,0 +1,11 @@
+/* Loaded only inside <noscript>: show content that JavaScript would otherwise reveal. */
+.style-tabs [role='tabpanel'][hidden] {
+  display: block !important;
+}
+.style-tabs [role='tablist'],
+.menu-toggle {
+  display: none !important;
+}
+.style-tabs [role='tabpanel'] + [role='tabpanel'] {
+  margin-top: 1.25rem;
+}

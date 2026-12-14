@@ -1,0 +1,262 @@
+<!doctype html>
+<!-- Open Graph / social card, 1200x630. Rendered by headless Edge; see README.md. -->
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+      body {
+        position: relative;
+        background: #0b0c10;
+        color: #eceef4;
+        font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .glow {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(90px);
+      }
+      .g1 {
+        width: 760px;
+        height: 520px;
+        left: -160px;
+        top: -300px;
+        background: rgb(91 84 232 / 0.55);
+      }
+      .g2 {
+        width: 720px;
+        height: 560px;
+        right: -200px;
+        bottom: -320px;
+        background: rgb(124 58 237 / 0.45);
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(ellipse 80% 80% at 30% 20%, #000 20%, transparent 75%);
+      }
+      .left {
+        position: absolute;
+        left: 72px;
+        top: 72px;
+        width: 520px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 30px;
+        font-weight: 650;
+        letter-spacing: -0.5px;
+      }
+      .brand img {
+        width: 48px;
+        height: 48px;
+      }
+      h1 {
+        margin: 56px 0 0;
+        font-size: 62px;
+        line-height: 1.04;
+        letter-spacing: -2px;
+        font-weight: 700;
+      }
+      .grad {
+        background: linear-gradient(100deg, #c7c9ff, #8b8ff7 45%, #a78bfa 80%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .sub {
+        margin-top: 24px;
+        font-size: 24px;
+        line-height: 1.45;
+        color: #a0a5b8;
+      }
+      .meta {
+        position: absolute;
+        left: 72px;
+        bottom: 64px;
+        display: flex;
+        gap: 12px;
+      }
+      .tag {
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 17px;
+        color: #c9ccd9;
+        border: 1px solid rgb(255 255 255 / 0.14);
+        background: rgb(255 255 255 / 0.04);
+      }
+      kbd {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font:
+          600 15px/1.4 'Segoe UI',
+          sans-serif;
+        border: 1px solid rgb(255 255 255 / 0.16);
+        border-bottom-width: 2px;
+        background: #1b1d26;
+        color: #eceef4;
+      }
+      .win {
+        position: absolute;
+        right: 64px;
+        top: 112px;
+        width: 520px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #16171f;
+        box-shadow:
+          0 40px 90px -20px rgb(0 0 0 / 0.8),
+          0 0 0 1px rgb(255 255 255 / 0.08);
+      }
+      .bar {
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-left: 18px;
+        background: #1d1f29;
+        border-bottom: 1px solid rgb(255 255 255 / 0.08);
+        font-size: 15px;
+        color: #a0a5b8;
+      }
+      .ctl {
+        display: flex;
+        gap: 26px;
+        padding-right: 18px;
+        color: rgb(255 255 255 / 0.45);
+        font-size: 14px;
+      }
+      .field {
+        display: flex;
+        gap: 16px;
+        padding: 12px 22px;
+        border-bottom: 1px solid rgb(255 255 255 / 0.08);
+        font-size: 17px;
+      }
+      .field span {
+        width: 72px;
+        color: #8a8fa5;
+      }
+      .body {
+        padding: 20px 22px 70px;
+        font-size: 19px;
+        line-height: 1.65;
+        color: #dfe2ec;
+      }
+      .caret {
+        display: inline-block;
+        width: 2px;
+        height: 22px;
+        margin-left: 2px;
+        vertical-align: -4px;
+        background: #8b8ff7;
+        border-radius: 1px;
+      }
+      .pill {
+        position: absolute;
+        right: 200px;
+        top: 414px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 56px;
+        padding: 0 12px 0 18px;
+        border-radius: 999px;
+        background: rgb(20 22 29 / 0.96);
+        border: 1px solid rgb(255 255 255 / 0.12);
+        box-shadow:
+          0 22px 50px -14px rgb(0 0 0 / 0.9),
+          0 0 0 8px rgb(124 58 237 / 0.1);
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #f43f5e;
+        box-shadow: 0 0 0 5px rgb(244 63 94 / 0.2);
+      }
+      .wave {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+      }
+      .wave i {
+        width: 4px;
+        border-radius: 4px;
+        background: rgb(255 255 255 / 0.9);
+      }
+      .time {
+        width: 40px;
+        text-align: right;
+        font-size: 14px;
+        color: rgb(255 255 255 / 0.55);
+      }
+      .x {
+        color: rgb(255 255 255 / 0.5);
+        font-size: 15px;
+        padding: 0 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="grid"></div>
+
+    <div class="left">
+      <div class="brand"><img src="../public/logo-mark.svg" alt="" />Voice</div>
+      <h1>Speak anywhere on Windows. <span class="grad">Voice types it.</span></h1>
+      <p class="sub">
+        Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd> in any app. Your words appear live,
+        word by word.
+      </p>
+    </div>
+    <div class="meta">
+      <span class="tag">Windows 10 &amp; 11</span>
+      <span class="tag">60+ languages</span>
+      <span class="tag">Instant or AI Enhanced</span>
+    </div>
+
+    <div class="win">
+      <div class="bar">
+        <span>New message</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span>
+      </div>
+      <div class="field"><span>To</span>Sam Rivera</div>
+      <div class="field"><span>Subject</span>Thursday’s design review</div>
+      <div class="body">
+        Hi Sam, quick update before Thursday: the draft is ready and I’ve shared it with the team.
+        Could you take a look by<span class="caret"></span>
+      </div>
+    </div>
+    <div class="pill">
+      <span class="dot"></span>
+      <span class="wave">
+        <i style="height: 30%"></i><i style="height: 55%"></i><i style="height: 85%"></i
+        ><i style="height: 45%"></i> <i style="height: 100%"></i><i style="height: 70%"></i
+        ><i style="height: 35%"></i><i style="height: 60%"></i> <i style="height: 90%"></i
+        ><i style="height: 50%"></i><i style="height: 25%"></i><i style="height: 65%"></i>
+        <i style="height: 40%"></i><i style="height: 20%"></i>
+      </span>
+      <span class="time">0:07</span>
+      <span class="x">✕</span>
+    </div>
+  </body>
+</html>

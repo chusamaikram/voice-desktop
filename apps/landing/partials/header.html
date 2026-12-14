@@ -1,0 +1,69 @@
+<header class="site-header" data-header>
+  <div class="container-x header-row flex items-center justify-between gap-4">
+    <a href="/" class="flex items-center gap-2.5 rounded-lg" aria-label="Voice, home">
+      <!-- @include partials/logo.html id="hdr" -->
+      <span class="text-[1.15rem] font-semibold tracking-tight">Voice</span>
+    </a>
+    <nav aria-label="Main" class="hidden md:block">
+      <ul class="flex items-center gap-1">
+        <li><a class="nav-link" href="/#how-it-works">How it works</a></li>
+        <li><a class="nav-link" href="/#features">Features</a></li>
+        <li><a class="nav-link" href="/#languages">Languages</a></li>
+        <li><a class="nav-link" href="/#pricing">Pricing</a></li>
+        <li><a class="nav-link" href="/#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <div class="flex items-center gap-2">
+      <a
+        class="btn btn-primary btn-sm hidden sm:inline-flex"
+        href="{{DOWNLOAD_HREF}}"
+        data-download
+      >
+        <!-- @include partials/download-icon.html -->
+        Download for Windows
+      </a>
+      <button
+        type="button"
+        class="menu-toggle md:hidden"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        data-menu-toggle
+      >
+        <span class="sr-only">Menu</span>
+        <svg class="icon-open" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M4 7h16M4 12h16M4 17h16"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+        <svg class="icon-close" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M6 6l12 12M18 6 6 18"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div id="mobile-menu" class="mobile-menu md:hidden" hidden data-menu>
+  <nav aria-label="Mobile">
+    <ul>
+      <li><a class="mobile-link" href="/#how-it-works">How it works</a></li>
+      <li><a class="mobile-link" href="/#features">Features</a></li>
+      <li><a class="mobile-link" href="/#languages">Languages</a></li>
+      <li><a class="mobile-link" href="/#pricing">Pricing</a></li>
+      <li><a class="mobile-link" href="/#faq">FAQ</a></li>
+      <li><a class="mobile-link" href="/changelog/">Changelog</a></li>
+    </ul>
+  </nav>
+  <a class="btn btn-primary btn-lg mt-6 w-full" href="{{DOWNLOAD_HREF}}" data-download>
+    <!-- @include partials/download-icon.html -->
+    Download for Windows
+  </a>
+  <p class="mt-3 text-center text-sm text-fg-subtle">Windows 10 and 11 · Free plan included</p>
+</div>

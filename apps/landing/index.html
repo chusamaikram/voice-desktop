@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @include partials/head.html title="Voice — voice typing for Windows that types as you speak" description="Voice typing for Windows 10 and 11. Press Ctrl+Shift+Space in any app, speak, and your words appear live, word by word. 60+ languages. Free: {{FREE_MIN}} min a day." path="/" -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "@id": "{{SITE_URL}}/#software",
+        "name": "Voice",
+        "description": "Voice typing for Windows. Press a global shortcut in any app, speak, and your words are typed live, word by word, where your cursor is. Instant mode types exactly what you say; Enhanced mode cleans the text up with AI in Natural, Professional, Casual or Email style.",
+        "url": "{{SITE_URL}}/",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "BusinessApplication",
+        "applicationSubCategory": "Productivity",
+        "inLanguage": "en",
+        "image": "{{SITE_URL}}/og-image.png",
+        "publisher": { "@id": "{{SITE_URL}}/#organization" },
+        "featureList": [
+          "Global shortcut (Ctrl+Shift+Space by default): tap to toggle or hold to talk",
+          "Live word-by-word typing into the app that has the cursor",
+          "Instant mode and AI Enhanced mode with Natural, Professional, Casual and Email styles",
+          "60+ languages plus auto-detect for mixed-language speech",
+          "Floating, draggable listening pill with a live waveform"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "name": "Free",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "{{FREE_MIN}} minutes of dictation per day"
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Voice?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Voice is a voice-typing app for Windows 10 and 11. Press a shortcut in any app, speak, and your words are typed live where your cursor is."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which apps does Voice work in?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Any app where you can type: email, chat, documents, code editors, browsers and form fields. Voice types into whichever window has the cursor."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I start and stop dictation?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Press Ctrl+Shift+Space. Tap it once to start and again to stop, or hold it while you talk and let go when you are done. You can change the shortcut in the app."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the difference between Instant and Enhanced mode?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Instant mode types exactly what you say. Enhanced mode sends the text to an AI model that tidies grammar and punctuation in one of four styles: Natural, Professional, Casual or Email."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which languages does Voice support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "More than 60 languages, including English, Urdu, Hindi, Arabic, Spanish, French, German, Japanese and Chinese. Auto-detect handles speech that mixes languages."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Voice store my recordings or transcripts?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Voice does not store your transcripts. It records only how many minutes you use. Audio is streamed to our speech-recognition provider, and in Enhanced mode the text is sent to an AI model to polish it."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does Voice cost?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The Free plan includes {{FREE_MIN}} minutes of dictation per day. Pro includes {{PRO_MIN}} minutes per day; Pro pricing is coming soon. Limits reset every day at 00:00 UTC."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Voice work offline?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Voice needs an internet connection, because speech recognition and Enhanced mode run on our servers and providers."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is there a Mac or mobile version?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not yet. Voice runs on Windows 10 and Windows 11 only."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I sign in?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "With your email address. Voice sends you a one-time code; there is no password. Your session is kept in Windows Credential Manager."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <!-- @include partials/loader.html -->
+    <!-- @include partials/header.html -->
+
+    <main id="main">
+      <!-- ============================================================ Hero -->
+      <section
+        class="relative isolate overflow-hidden pt-14 pb-24 sm:pt-20 sm:pb-32"
+        aria-labelledby="hero-title"
+      >
+        <div class="aurora" aria-hidden="true"></div>
+        <div class="grid-fade" aria-hidden="true"></div>
+        <div class="container-x text-center">
+          <a href="/changelog/" class="badge hover:border-white/25">
+            <span class="badge-dot">New</span>
+            Live, word-by-word typing
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M6 4l4 4-4 4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+            </svg>
+          </a>
+          <h1 id="hero-title" class="display-1 mx-auto mt-7 max-w-4xl">
+            Speak anywhere on Windows.
+            <span class="text-gradient">Voice types it.</span>
+          </h1>
+          <p class="lead mx-auto mt-6 max-w-2xl">
+            Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd> in any app and talk. Your words
+            appear live, word by word, right where your cursor is: exactly as spoken, or cleaned up
+            by AI.
+          </p>
+          <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <a class="btn btn-primary btn-lg" href="{{DOWNLOAD_HREF}}" data-download>
+              <!-- @include partials/download-icon.html -->
+              Download for Windows
+              <span class="font-normal opacity-80">· free</span>
+            </a>
+            <a class="btn btn-secondary btn-lg" href="#how-it-works">See how it works</a>
+          </div>
+          <p class="mt-5 text-sm text-fg-subtle">
+            Windows 10 and 11 · Free plan: {{FREE_MIN}} minutes a day
+          </p>
+        </div>
+
+        <figure class="container-x mt-16 sm:mt-20">
+          <div
+            class="hero-stage"
+            role="img"
+            aria-label="Example: an email being written by voice. A small floating pill with a live waveform shows Voice is listening while the words appear one by one."
+          >
+            <div class="mock-window text-left" aria-hidden="true">
+              <div class="mock-titlebar">
+                <span class="flex items-center gap-2">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                  >
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3 7 9 6 9-6" />
+                  </svg>
+                  New message
+                </span>
+                <span class="mock-controls">
+                  <span>
+                    <svg width="10" height="10" viewBox="0 0 10 10">
+                      <path d="M1 5h8" stroke="currentColor" />
+                    </svg>
+                  </span>
+                  <span>
+                    <svg width="10" height="10" viewBox="0 0 10 10">
+                      <rect
+                        x="1.5"
+                        y="1.5"
+                        width="7"
+                        height="7"
+                        fill="none"
+                        stroke="currentColor"
+                      />
+                    </svg>
+                  </span>
+                  <span>
+                    <svg width="10" height="10" viewBox="0 0 10 10">
+                      <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" />
+                    </svg>
+                  </span>
+                </span>
+              </div>
+              <dl>
+                <div class="mock-field">
+                  <dt>To</dt>
+                  <dd>Sam Rivera</dd>
+                </div>
+                <div class="mock-field">
+                  <dt>Subject</dt>
+                  <dd>Thursday’s design review</dd>
+                </div>
+              </dl>
+              <p class="mock-body typed" data-typed>
+                Hi Sam, quick update before Thursday: the draft is ready and I’ve shared it with the
+                team. Could you take a look by Wednesday afternoon? Happy to walk through it on a
+                call if that’s easier. Thanks!
+              </p>
+            </div>
+            <div class="shortcut-hint hidden sm:inline-flex" aria-hidden="true">
+              <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd>
+            </div>
+            <div class="hero-pill">
+              <!-- @include partials/pill.html time="0:07" -->
+            </div>
+          </div>
+          <figcaption class="mt-12 text-center text-xs text-fg-subtle">
+            Illustration. Example text dictated with Enhanced mode, Email style.
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- ============================================================ What is Voice -->
+      <section class="section pt-0" aria-labelledby="what-title">
+        <div class="container-x">
+          <div class="reveal mx-auto max-w-3xl text-center">
+            <h2 id="what-title" class="eyebrow justify-center">What is Voice?</h2>
+            <p
+              class="mt-5 text-[clamp(1.3rem,1rem+1.3vw,1.9rem)] leading-snug font-semibold tracking-tight text-fg"
+            >
+              Voice is a voice-typing app for Windows 10 and 11.
+              <span class="text-fg-muted">
+                Press one shortcut, speak, and it types for you in whatever app has your cursor:
+                email, chat, documents, code editors or the browser. Use Instant mode for your exact
+                words, or Enhanced mode to have AI tidy them up. It understands 60+ languages.
+              </span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ How it works -->
+      <section id="how-it-works" class="section border-t border-line" aria-labelledby="how-title">
+        <div class="container-x">
+          <div class="section-head center reveal">
+            <p class="eyebrow">How it works</p>
+            <h2 id="how-title" class="display-2 mt-4">Three steps. No new habits.</h2>
+            <p class="lead mt-4">
+              Keep working in the apps you already use. Voice sits quietly in the tray until you
+              need it.
+            </p>
+          </div>
+
+          <ol class="mt-14 grid gap-5 md:grid-cols-3">
+            <li class="card card-hover reveal flex flex-col p-6">
+              <div class="flex items-center gap-3">
+                <span class="step-num" aria-hidden="true">1</span>
+                <h3 class="text-lg font-semibold">Press the shortcut</h3>
+              </div>
+              <p class="mt-3 text-fg-muted">
+                <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> works in any app. Tap to
+                toggle, or hold to talk and let go when you’re done.
+              </p>
+              <div class="mt-auto pt-8" aria-hidden="true">
+                <div
+                  class="flex items-center justify-center gap-2 rounded-2xl border border-line bg-canvas/60 py-7"
+                >
+                  <kbd class="text-base">Ctrl</kbd><span class="text-fg-subtle">+</span
+                  ><kbd class="text-base">Shift</kbd><span class="text-fg-subtle">+</span
+                  ><kbd class="text-base">Space</kbd>
+                </div>
+              </div>
+            </li>
+            <li class="card card-hover reveal reveal-d1 flex flex-col p-6">
+              <div class="flex items-center gap-3">
+                <span class="step-num" aria-hidden="true">2</span>
+                <h3 class="text-lg font-semibold">Speak naturally</h3>
+              </div>
+              <p class="mt-3 text-fg-muted">
+                A small pill shows Voice is listening, with a live waveform. Drag it anywhere; it
+                hides itself when you finish.
+              </p>
+              <div class="mt-auto pt-8" aria-hidden="true">
+                <div
+                  class="flex items-center justify-center rounded-2xl border border-line bg-canvas/60 py-6"
+                >
+                  <!-- @include partials/pill.html time="0:03" -->
+                </div>
+              </div>
+            </li>
+            <li class="card card-hover reveal reveal-d2 flex flex-col p-6">
+              <div class="flex items-center gap-3">
+                <span class="step-num" aria-hidden="true">3</span>
+                <h3 class="text-lg font-semibold">Watch it type</h3>
+              </div>
+              <p class="mt-3 text-fg-muted">
+                Words appear live, word by word, where your cursor is. In Enhanced mode, AI polishes
+                the text for you.
+              </p>
+              <div class="mt-auto pt-8" aria-hidden="true">
+                <div
+                  class="rounded-2xl border border-line bg-canvas/60 px-5 py-6 text-[0.95rem] text-fg"
+                >
+                  Let’s ship the fix today and<span class="caret"></span>
+                  <span class="text-fg-subtle"> review it tomorrow.</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ============================================================ Instant vs Enhanced -->
+      <section id="features" class="section border-t border-line" aria-labelledby="modes-title">
+        <div class="container-x">
+          <div class="section-head center reveal">
+            <p class="eyebrow">Instant or Enhanced</p>
+            <h2 id="modes-title" class="display-2 mt-4">Your exact words, or a polished draft.</h2>
+            <p class="lead mt-4">
+              <strong class="font-semibold text-fg">Instant mode</strong> types exactly what you
+              say. <strong class="font-semibold text-fg">Enhanced mode</strong> cleans it up with AI
+              in the style you pick.
+            </p>
+          </div>
+
+          <div class="mt-14 grid gap-5 lg:grid-cols-2">
+            <article class="card reveal flex flex-col p-6 sm:p-8" aria-labelledby="spoken-title">
+              <div class="flex items-center justify-between gap-3">
+                <h3 id="spoken-title" class="text-lg font-semibold">As spoken</h3>
+                <span class="label-chip">Instant mode</span>
+              </div>
+              <p class="compare-text mt-5 text-fg-muted">
+                so yeah I wanted to check if we're still on for the design review on Thursday
+                because I think we might need to move it to Friday afternoon if that works for
+                everyone
+              </p>
+              <p class="mt-auto pt-6 text-sm text-fg-subtle">
+                Typed live as you talk, word for word.
+              </p>
+            </article>
+
+            <article
+              class="card style-tabs reveal reveal-d1 flex flex-col p-6 sm:p-8"
+              aria-labelledby="enhanced-title"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3 id="enhanced-title" class="text-lg font-semibold">Enhanced</h3>
+                <span class="label-chip accent">
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                    fill="currentColor"
+                  >
+                    <path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z" />
+                  </svg>
+                  AI clean-up
+                </span>
+              </div>
+              <div class="mt-5">
+                <div
+                  class="tablist"
+                  role="tablist"
+                  aria-label="Enhanced writing style"
+                  data-tablist
+                >
+                  <button
+                    type="button"
+                    class="tab"
+                    role="tab"
+                    id="tab-natural"
+                    aria-selected="true"
+                    aria-controls="panel-natural"
+                  >
+                    Natural
+                  </button>
+                  <button
+                    type="button"
+                    class="tab"
+                    role="tab"
+                    id="tab-professional"
+                    aria-selected="false"
+                    aria-controls="panel-professional"
+                    tabindex="-1"
+                  >
+                    Professional
+                  </button>
+                  <button
+                    type="button"
+                    class="tab"
+                    role="tab"
+                    id="tab-casual"
+                    aria-selected="false"
+                    aria-controls="panel-casual"
+                    tabindex="-1"
+                  >
+                    Casual
+                  </button>
+                  <button
+                    type="button"
+                    class="tab"
+                    role="tab"
+                    id="tab-email"
+                    aria-selected="false"
+                    aria-controls="panel-email"
+                    tabindex="-1"
+                  >
+                    Email
+                  </button>
+                </div>
+              </div>
+              <div class="mt-5 min-h-[11rem]">
+                <div
+                  class="tabpanel"
+                  role="tabpanel"
+                  id="panel-natural"
+                  aria-labelledby="tab-natural"
+                  tabindex="0"
+                >
+                  <p class="compare-text">
+                    I wanted to check if we’re still on for the design review on Thursday. We might
+                    need to move it to Friday afternoon, if that works for everyone.
+                  </p>
+                </div>
+                <div
+                  class="tabpanel"
+                  role="tabpanel"
+                  id="panel-professional"
+                  aria-labelledby="tab-professional"
+                  tabindex="0"
+                  hidden
+                >
+                  <p class="compare-text">
+                    Could you confirm whether Thursday’s design review is still scheduled? We may
+                    need to move it to Friday afternoon, if that suits everyone.
+                  </p>
+                </div>
+                <div
+                  class="tabpanel"
+                  role="tabpanel"
+                  id="panel-casual"
+                  aria-labelledby="tab-casual"
+                  tabindex="0"
+                  hidden
+                >
+                  <p class="compare-text">
+                    Hey, are we still on for the design review Thursday? Might need to push it to
+                    Friday afternoon if that works for everyone.
+                  </p>
+                </div>
+                <div
+                  class="tabpanel"
+                  role="tabpanel"
+                  id="panel-email"
+                  aria-labelledby="tab-email"
+                  tabindex="0"
+                  hidden
+                >
+                  <p class="compare-text">Hi all,</p>
+                  <p class="compare-text mt-3">
+                    Are we still on for Thursday’s design review? We may need to move it to Friday
+                    afternoon. Please let me know if that works for you.
+                  </p>
+                  <p class="compare-text mt-3">Thanks,</p>
+                </div>
+              </div>
+              <p class="mt-auto pt-6 text-sm text-fg-subtle">
+                Example output. Real results vary with what you say.
+              </p>
+            </article>
+          </div>
+
+          <ul class="mt-5 grid gap-5 md:grid-cols-3">
+            <li class="card card-hover reveal p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 12h-2" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Live, word by word</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                No waiting for a final block of text. You see each word as you say it.
+              </p>
+            </li>
+            <li class="card card-hover reveal reveal-d1 p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <rect x="3" y="8" width="18" height="8" rx="4" />
+                  <path d="M12 2v3M12 19v3" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">A pill that stays out of the way</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                Drag it anywhere on screen. It hides itself after you finish, or close it with one
+                click.
+              </p>
+            </li>
+            <li class="card card-hover reveal reveal-d2 p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+                  <path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M8 14h8" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Tap or hold</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                Tap the shortcut to start and stop, or hold it like a walkie-talkie. Change the
+                shortcut any time.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============================================================ Works everywhere -->
+      <section id="apps" class="section border-t border-line" aria-labelledby="apps-title">
+        <div class="container-x">
+          <div class="section-head center reveal">
+            <p class="eyebrow">Works everywhere</p>
+            <h2 id="apps-title" class="display-2 mt-4">
+              If you can type there, you can talk there.
+            </h2>
+            <p class="lead mt-4">
+              Voice types into whichever window has your cursor. No plug-ins, no copy and paste.
+            </p>
+          </div>
+          <ul class="mt-14 grid grid-cols-2 gap-4 md:grid-cols-3">
+            <li class="card card-hover reveal p-5 sm:p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Email</h3>
+              <p class="mt-1 text-sm text-fg-muted">
+                Replies and long updates in a fraction of the time.
+              </p>
+            </li>
+            <li class="card card-hover reveal reveal-d1 p-5 sm:p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 5h16v11H9l-5 4z" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Chat</h3>
+              <p class="mt-1 text-sm text-fg-muted">
+                Team messages and DMs, at the speed you talk.
+              </p>
+            </li>
+            <li class="card card-hover reveal reveal-d2 p-5 sm:p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path d="M6 3h8l4 4v14H6z" />
+                  <path d="M14 3v4h4M9 12h6M9 16h6" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Documents</h3>
+              <p class="mt-1 text-sm text-fg-muted">
+                Drafts, notes and reports without the blank-page stare.
+              </p>
+            </li>
+            <li class="card card-hover reveal p-5 sm:p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Code editors</h3>
+              <p class="mt-1 text-sm text-fg-muted">
+                Comments, commit messages, tickets and PR descriptions.
+              </p>
+            </li>
+            <li class="card card-hover reveal reveal-d1 p-5 sm:p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path
+                    d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"
+                  />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Browsers</h3>
+              <p class="mt-1 text-sm text-fg-muted">
+                Web apps, forms, search boxes and comment fields.
+              </p>
+            </li>
+            <li class="card card-hover reveal reveal-d2 p-5 sm:p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+                  <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">AI prompts</h3>
+              <p class="mt-1 text-sm text-fg-muted">
+                Say the whole context instead of trimming it to fit.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============================================================ Languages -->
+      <section id="languages" class="section border-t border-line" aria-labelledby="lang-title">
+        <div class="container-x grid items-center gap-12 lg:grid-cols-[1fr_1.15fr]">
+          <div class="reveal">
+            <p class="eyebrow">Languages</p>
+            <h2 id="lang-title" class="display-2 mt-4">60+ languages. Mix them freely.</h2>
+            <p class="lead mt-4">
+              Pick your language, or turn on
+              <strong class="font-semibold text-fg">auto-detect</strong> for speech that switches
+              between languages mid-sentence, like English with Urdu, Hindi or Arabic.
+            </p>
+          </div>
+          <ul
+            class="reveal reveal-d1 flex flex-wrap gap-2.5"
+            aria-label="Some of the supported languages"
+          >
+            <li class="chip chip-accent">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                fill="currentColor"
+              >
+                <path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z" />
+              </svg>
+              Auto-detect
+            </li>
+            <li class="chip">English</li>
+            <li class="chip"><span lang="ur" class="native">اردو</span> Urdu</li>
+            <li class="chip"><span lang="hi" class="native">हिन्दी</span> Hindi</li>
+            <li class="chip"><span lang="ar" class="native">العربية</span> Arabic</li>
+            <li class="chip"><span lang="es" class="native">Español</span> Spanish</li>
+            <li class="chip"><span lang="fr" class="native">Français</span> French</li>
+            <li class="chip"><span lang="de" class="native">Deutsch</span> German</li>
+            <li class="chip"><span lang="ja" class="native">日本語</span> Japanese</li>
+            <li class="chip"><span lang="zh" class="native">中文</span> Chinese</li>
+            <li class="chip text-fg-muted">+ 50 more</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============================================================ Privacy -->
+      <section id="privacy" class="section border-t border-line" aria-labelledby="privacy-title">
+        <div class="container-x grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+          <div class="reveal">
+            <p class="eyebrow">Privacy and security</p>
+            <h2 id="privacy-title" class="display-2 mt-4">Your words are yours.</h2>
+            <p class="lead mt-4">
+              Plain promises, no fine print. Audio is streamed to our speech-recognition provider to
+              turn it into text, and in Enhanced mode the text is sent to an AI model to polish it.
+              That’s it.
+            </p>
+            <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+              <a class="link" href="/privacy/">Read the privacy notice</a>
+              <a class="link" href="/security/">How we handle security</a>
+            </p>
+          </div>
+          <ul class="grid gap-4 sm:grid-cols-2">
+            <li class="card reveal p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M6 3h8l4 4v14H6z" />
+                  <path d="m4 4 16 16" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">No transcripts stored</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                Voice does not keep what you said or what it typed.
+              </p>
+            </li>
+            <li class="card reveal reveal-d1 p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Only minutes are counted</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                We record how many minutes you dictate, to apply your daily limit.
+              </p>
+            </li>
+            <li class="card reveal reveal-d2 p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="8" cy="15" r="4" />
+                  <path d="m11 12 9-9M17 6l3 3M15 8l2 2" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Keys stay on our servers</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                Provider API keys never touch your PC. Speech and AI requests go through Voice’s
+                servers.
+              </p>
+            </li>
+            <li class="card reveal reveal-d3 p-6">
+              <span class="icon-tile" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="5" y="10" width="14" height="10" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                </svg>
+              </span>
+              <h3 class="mt-4 font-semibold">Sign-in kept by Windows</h3>
+              <p class="mt-2 text-[0.95rem] text-fg-muted">
+                Your session is stored in Windows Credential Manager, not in a plain file.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============================================================ Pricing -->
+      <section id="pricing" class="section border-t border-line" aria-labelledby="pricing-title">
+        <div class="container-x">
+          <div class="section-head center reveal">
+            <p class="eyebrow">Pricing</p>
+            <h2 id="pricing-title" class="display-2 mt-4">Start free. Talk more with Pro.</h2>
+            <p class="lead mt-4">
+              Usage is measured in minutes of dictation. Limits reset every day at 00:00 UTC.
+            </p>
+          </div>
+          <div class="mx-auto mt-14 grid max-w-4xl gap-5 md:grid-cols-2">
+            <article
+              class="card price-card reveal flex flex-col p-7 sm:p-8"
+              aria-labelledby="plan-free"
+            >
+              <h3 id="plan-free" class="text-lg font-semibold">Free</h3>
+              <p class="mt-4 flex items-baseline gap-2">
+                <span class="font-display text-5xl font-bold tracking-tight">{{FREE_MIN}}</span>
+                <span class="text-fg-muted">minutes / day</span>
+              </p>
+              <p class="mt-2 text-sm text-fg-subtle">Free to download and use.</p>
+              <ul class="check-list mt-7 space-y-3 text-[0.95rem]">
+                <li>{{FREE_MIN}} minutes of dictation every day</li>
+                <li>Works in any Windows app</li>
+                <li>Sign in with your email, no password</li>
+              </ul>
+              <div class="mt-auto pt-8">
+                <a class="btn btn-secondary w-full" href="{{DOWNLOAD_HREF}}" data-download>
+                  <!-- @include partials/download-icon.html -->
+                  Download for Windows
+                </a>
+              </div>
+            </article>
+            <article
+              class="card price-card featured reveal reveal-d1 flex flex-col p-7 sm:p-8"
+              aria-labelledby="plan-pro"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <h3 id="plan-pro" class="text-lg font-semibold">Pro</h3>
+                <span class="label-chip accent">Pricing coming soon</span>
+              </div>
+              <p class="mt-4 flex items-baseline gap-2">
+                <span class="font-display text-5xl font-bold tracking-tight text-gradient"
+                  >{{PRO_MIN}}</span
+                >
+                <span class="text-fg-muted">minutes / day</span>
+              </p>
+              <p class="mt-2 text-sm text-fg-subtle">For people who write all day.</p>
+              <ul class="check-list mt-7 space-y-3 text-[0.95rem]">
+                <li>{{PRO_MIN}} minutes of dictation every day</li>
+                <li>Resets every day at 00:00 UTC</li>
+                <li>Same app, same shortcut</li>
+              </ul>
+              <div class="mt-auto pt-8">
+                <a class="btn btn-primary w-full" href="{{DOWNLOAD_HREF}}" data-download>
+                  <!-- @include partials/download-icon.html -->
+                  Start with Free
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ FAQ -->
+      <section id="faq" class="section border-t border-line" aria-labelledby="faq-title">
+        <div class="container-x grid gap-12 lg:grid-cols-[1fr_2fr]">
+          <div class="reveal">
+            <p class="eyebrow">FAQ</p>
+            <h2 id="faq-title" class="display-2 mt-4">Questions, answered.</h2>
+            <p class="lead mt-4">
+              Something else? Check the <a class="link" href="/security/">security page</a> or the
+              <a class="link" href="/changelog/">changelog</a>.
+            </p>
+          </div>
+          <div class="faq reveal reveal-d1" data-faq>
+            <details>
+              <summary>What is Voice?</summary>
+              <p class="answer">
+                Voice is a voice-typing app for Windows 10 and 11. Press a shortcut in any app,
+                speak, and your words are typed live where your cursor is.
+              </p>
+            </details>
+            <details>
+              <summary>Which apps does Voice work in?</summary>
+              <p class="answer">
+                Any app where you can type: email, chat, documents, code editors, browsers and form
+                fields. Voice types into whichever window has the cursor.
+              </p>
+            </details>
+            <details>
+              <summary>How do I start and stop dictation?</summary>
+              <p class="answer">
+                Press Ctrl+Shift+Space. Tap it once to start and again to stop, or hold it while you
+                talk and let go when you are done. You can change the shortcut in the app.
+              </p>
+            </details>
+            <details>
+              <summary>What is the difference between Instant and Enhanced mode?</summary>
+              <p class="answer">
+                Instant mode types exactly what you say. Enhanced mode sends the text to an AI model
+                that tidies grammar and punctuation in one of four styles: Natural, Professional,
+                Casual or Email.
+              </p>
+            </details>
+            <details>
+              <summary>Which languages does Voice support?</summary>
+              <p class="answer">
+                More than 60 languages, including English, Urdu, Hindi, Arabic, Spanish, French,
+                German, Japanese and Chinese. Auto-detect handles speech that mixes languages.
+              </p>
+            </details>
+            <details>
+              <summary>Does Voice store my recordings or transcripts?</summary>
+              <p class="answer">
+                No. Voice does not store your transcripts. It records only how many minutes you use.
+                Audio is streamed to our speech-recognition provider, and in Enhanced mode the text
+                is sent to an AI model to polish it.
+              </p>
+            </details>
+            <details>
+              <summary>How much does Voice cost?</summary>
+              <p class="answer">
+                The Free plan includes {{FREE_MIN}} minutes of dictation per day. Pro includes
+                {{PRO_MIN}} minutes per day; Pro pricing is coming soon. Limits reset every day at
+                00:00 UTC.
+              </p>
+            </details>
+            <details>
+              <summary>Does Voice work offline?</summary>
+              <p class="answer">
+                No. Voice needs an internet connection, because speech recognition and Enhanced mode
+                run on our servers and providers.
+              </p>
+            </details>
+            <details>
+              <summary>Is there a Mac or mobile version?</summary>
+              <p class="answer">Not yet. Voice runs on Windows 10 and Windows 11 only.</p>
+            </details>
+            <details>
+              <summary>How do I sign in?</summary>
+              <p class="answer">
+                With your email address. Voice sends you a one-time code; there is no password. Your
+                session is kept in Windows Credential Manager.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ Final CTA -->
+      <section class="section pt-0" aria-labelledby="cta-title">
+        <div class="container-x">
+          <div
+            class="card reveal relative isolate overflow-hidden px-6 py-16 text-center sm:px-12 sm:py-20"
+          >
+            <div class="aurora" aria-hidden="true"></div>
+            <h2 id="cta-title" class="display-2 mx-auto max-w-2xl">Stop typing. Start talking.</h2>
+            <p class="lead mx-auto mt-4 max-w-xl">
+              Install Voice, sign in with your email, and press <kbd>Ctrl</kbd> <kbd>Shift</kbd>
+              <kbd>Space</kbd>. {{FREE_MIN}} free minutes, every day.
+            </p>
+            <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <a class="btn btn-primary btn-lg" href="{{DOWNLOAD_HREF}}" data-download>
+                <!-- @include partials/download-icon.html -->
+                Download for Windows
+              </a>
+              <a class="btn btn-secondary btn-lg" href="/changelog/">What’s new</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- @include partials/footer.html -->
+  </body>
+</html>
