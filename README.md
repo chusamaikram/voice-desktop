@@ -1,0 +1,103 @@
+# Voice desktop
+
+Hold or tap a global shortcut, speak, and the text is pasted into whatever app has focus.
+Windows-first MVP: Tauri 2 (Rust + React) desktop app, Fastify server, Deepgram speech-to-text,
+optional Groq clean-up.
+
+```
+desktop (Rust: mic, shortcut, paste)  --WSS-->  server (Fastify)  -->  Deepgram (STT)
+                                                                   -->  Groq (Enhanced mode)
+```
+
+Provider keys live **only** in the server's environment. The desktop app holds just a server URL
+and an app token. See `docs/decisions/0001-audio-via-server-proxy.md`.
+
+## Prerequisites
+
+- Node 26 + npm, Rust stable (MSVC), VS 2022 Build Tools (C++), WebView2.
+- Deepgram API key; Groq API key (optional, enables Enhanced mode).
+
+## 1. Server
+
+Create `apps/server/.env` (never commit it) with these variables:
+
+| Variable              | Required | Default              | Notes                                |
+| --------------------- | -------- | -------------------- | ------------------------------------ |
+| `APP_API_TOKEN`       | yes      |                      | Random, 32+ chars. Desktop sends it. |
+| `DEEPGRAM_API_KEY`    | yes      |                      |                                      |
+| `DEEPGRAM_MODEL`      | no       | `nova-3`             |                                      |
+| `GROQ_API_KEY`        | no       |                      | Empty = Enhanced mode disabled       |
+| `GROQ_MODEL`          | no       | `openai/gpt-oss-20b` |                                      |
+| `HOST`                | no       | `127.0.0.1`          | `0.0.0.0` on Render                  |
+| `PORT`                | no       | `3000`               |                                      |
+| `TRUST_PROXY`         | no       | `false`              | `true` on Render (real client IPs)   |
+| `RATE_LIMIT_MAX`      | no       | `60`                 | Per IP per minute                    |
+| `MAX_SESSION_SECONDS` | no       | `300`                | Hard cap per dictation               |
+| `LOG_LEVEL`           | no       | `info`               | Transcript text is never logged      |
+
+Generate a token in PowerShell:
+
+```powershell
+-join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
+```
+
+Run it:
+
+```powershell
+npm run dev:server
+```
+
+Check: `http://127.0.0.1:3000/v1/health` returns `{"status":"ok"}`.
+
+### Smoke test with real providers (no desktop needed)
+
+With the server running, from `apps/server` (makes paid Deepgram/Groq calls):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/make-sample.ps1
+```
+
+```powershell
+npx tsx --env-file=.env scripts/smoke.ts sample.wav natural
+```
+
+It prints partials, the final text, and time from stop to final.
+
+## 2. Desktop
+
+The Tauri CLI's native module is blocked by Windows Application Control on some machines, so
+these steps use Vite + cargo directly.
+
+```powershell
+npm run dev -w apps/desktop
+```
+
+In a second PowerShell window (the token must match the server's `APP_API_TOKEN`):
+
+```powershell
+$env:VOICE_API_TOKEN = "<same token>"; cd apps/desktop/src-tauri; cargo run
+```
+
+Optional: `$env:VOICE_SERVER_URL = "https://your-server.onrender.com"` (default
+`http://127.0.0.1:3000`; also editable in the app).
+
+Use it: focus any text field, press **Ctrl+Shift+Space**, speak, press again (or hold while
+speaking and release). Closing the window keeps it in the tray; quit from the tray icon.
+
+## Checks
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+cd apps/desktop/src-tauri; cargo test; cargo clippy -- -D warnings
+```
+
+## Known limitations (MVP)
+
+- Windows only so far. macOS needs Accessibility permission for paste; Linux Wayland may block
+  global shortcuts and synthetic input.
+- Auth is a shared app token, temporary until Supabase sign-in.
+- No Gemini fallback yet: if Groq fails, the raw transcript is inserted.
+- One server connection per dictation (pre-warmed socket is next).
+- Installer not built yet (needs the Tauri CLI; blocked by Application Control here).
