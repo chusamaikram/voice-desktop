@@ -4,19 +4,18 @@ import {
   type ComponentPropsWithRef,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
 } from 'react';
 import { cx } from './cx';
-import { IconCheck, IconChevronDown, IconEye, IconEyeOff } from './Icons';
+import { IconCheck, IconEye, IconEyeOff } from './Icons';
 
-const CONTROL =
+export const CONTROL =
   'h-10 w-full rounded-lg bg-surface-2 px-3 text-sm text-fg ring-1 ring-inset placeholder:text-fg-subtle transition ' +
   'hover:ring-white/25 focus:outline-none focus-visible:outline-none focus:ring-2 ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
-const INVALID = 'ring-danger/70 hover:ring-danger focus:ring-danger';
-const VALID = 'ring-line-strong focus:ring-accent';
+export const INVALID = 'ring-danger/70 hover:ring-danger focus:ring-danger';
+export const VALID = 'ring-line-strong focus:ring-accent';
 
-type FieldShellProps = {
+export type FieldShellProps = {
   label: ReactNode;
   hint?: ReactNode | undefined;
   error?: string | null | undefined;
@@ -25,19 +24,29 @@ type FieldShellProps = {
   className?: string | undefined;
 };
 
-/** Label + control + hint/error, wired with ids for aria-describedby. */
-function FieldShell({
+/**
+ * Label + control + hint/error, wired with ids for aria-describedby. The label
+ * gets the id `${id}-label` so custom controls can use aria-labelledby; pass
+ * `onLabelClick` for those (a native `for` would click a button trigger).
+ */
+export function FieldShell({
   id,
   label,
   hint,
   error,
   hideLabel,
   className,
+  onLabelClick,
   children,
-}: FieldShellProps & { id: string; children: ReactNode }) {
+}: FieldShellProps & { id: string; onLabelClick?: (() => void) | undefined; children: ReactNode }) {
   return (
     <div className={cx('grid content-start gap-1.5', className)}>
-      <label htmlFor={id} className={cx('text-sm font-medium text-fg', hideLabel && 'sr-only')}>
+      <label
+        id={`${id}-label`}
+        htmlFor={onLabelClick ? undefined : id}
+        onClick={onLabelClick}
+        className={cx('text-sm font-medium text-fg', hideLabel && 'sr-only')}
+      >
         {label}
       </label>
       {children}
@@ -54,7 +63,7 @@ function FieldShell({
   );
 }
 
-const describedBy = (id: string, error: unknown, hint: unknown) =>
+export const describedBy = (id: string, error: unknown, hint: unknown) =>
   error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
 export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size'> &
@@ -149,71 +158,6 @@ export function SecretInput(props: Omit<InputProps, 'type' | 'trailing'>) {
         </button>
       }
     />
-  );
-}
-
-export type SelectOption = { value: string; label: string; disabled?: boolean };
-
-export function Select({
-  label,
-  hint,
-  error,
-  hideLabel,
-  className,
-  options,
-  id: givenId,
-  ...rest
-}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'children'> &
-  FieldShellProps & { options: SelectOption[] }) {
-  const autoId = useId();
-  const id = givenId ?? autoId;
-  return (
-    <FieldShell
-      id={id}
-      label={label}
-      hint={hint}
-      error={error}
-      hideLabel={hideLabel}
-      className={className}
-    >
-      <div className="relative">
-        <select
-          id={id}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy(id, error, hint)}
-          className={cx(CONTROL, 'appearance-none pr-9', error ? INVALID : VALID)}
-          {...rest}
-        >
-          {options.map((o) => (
-            <option key={o.value} value={o.value} disabled={o.disabled}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <IconChevronDown
-          size={16}
-          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-fg-subtle"
-        />
-      </div>
-    </FieldShell>
-  );
-}
-
-/** Free-text input with suggestions (native datalist, so it stays accessible). */
-export function Combobox({
-  suggestions,
-  ...rest
-}: Omit<InputProps, 'list'> & { suggestions: string[] }) {
-  const listId = useId();
-  return (
-    <>
-      <Input list={listId} autoComplete="off" spellCheck={false} {...rest} />
-      <datalist id={listId}>
-        {suggestions.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
-    </>
   );
 }
 

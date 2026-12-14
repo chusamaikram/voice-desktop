@@ -156,7 +156,7 @@ export function UserDetail() {
             className="w-32"
             value={profile.plan}
             disabled={saving}
-            onChange={(e) => setPending({ kind: 'plan', plan: e.target.value as Plan })}
+            onChange={(plan) => setPending({ kind: 'plan', plan })}
             options={[
               { value: 'free', label: 'Free' },
               { value: 'pro', label: 'Pro' },
