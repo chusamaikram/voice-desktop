@@ -1,155 +1,156 @@
-# Voice desktop
+<div align="center">
 
-Hold or tap a global shortcut, speak, and the text is pasted into whatever app has focus.
-Windows-first MVP: Tauri 2 (Rust + React) desktop app, Fastify server, Deepgram speech-to-text,
-optional Groq clean-up.
+<img src="apps/landing/public/logo-mark.svg" width="72" height="72" alt="Voice logo" />
+
+# Voice
+
+**Speak anywhere on Windows. Voice types it.**
+
+Press a shortcut in any app, talk, and your words appear live, word by word, right where your cursor is, either exactly as spoken or cleaned up by AI.
+
+</div>
+
+---
+
+## What it is
+
+Voice is a voice-typing app for Windows. It works in every app that accepts text: email, chat, documents, code editors and browsers.
+
+- **Live typing:** words appear as you speak, not after you stop.
+- **Two modes:**
+  - **Instant** types exactly what you said.
+  - **Enhanced** uses AI to clean it up in one of four styles: Natural, Professional, Casual or Email.
+- **One shortcut:** `Ctrl + Shift + Space` by default, and you can change it. Tap to start and stop, or hold while you talk.
+- **A small floating pill** with a live waveform shows when Voice is listening. Drag it anywhere; it hides itself when you're done.
+- **60+ languages,** plus auto-detect for mixed-language speech.
+- **Privacy:** transcripts aren't stored; only usage minutes are counted. API keys for the speech and AI services stay on the server, never on your PC.
+
+The project has four parts: the **desktop app**, an **API server**, an **admin dashboard** and a **marketing website**.
+
+## How it works
 
 ```
-desktop (Rust: mic, shortcut, paste)  --WSS-->  server (Fastify)  -->  Deepgram (STT)
-                                                                   -->  Groq (Enhanced mode)
+ ┌──────────────── Windows PC ────────────────┐
+ │  Voice desktop app (Tauri: Rust + React)   │
+ │  shortcut → microphone → live typing       │
+ └──────────────┬─────────────────────────────┘
+                │ WebSocket (audio in, text out)
+ ┌──────────────▼─────────────────────────────┐        ┌──────────────────────┐
+ │  Voice API server (Node.js, Fastify)        │──────▶│ Speech-to-text        │
+ │  sign-in check, daily limits, usage         │        │ (Deepgram)           │
+ │  admin settings, provider keys (encrypted)  │──────▶│ AI clean-up (Groq,    │
+ └──────────────┬─────────────────────────────┘        │ OpenAI, OpenRouter,  │
+                │                                       │ Gemini or custom)    │
+ ┌──────────────▼──────────────┐                        └──────────────────────┘
+ │  Supabase (Postgres + Auth) │◀── Admin dashboard (React web app)
+ └─────────────────────────────┘
 ```
 
-Provider keys live **only** in the server's environment. The desktop app holds just a server URL
-and an app token. See `docs/decisions/0001-audio-via-server-proxy.md`.
+1. You press the shortcut. The desktop app remembers which window you were typing in and starts listening.
+2. Audio streams to the Voice server, which checks your sign-in and daily limit, then forwards the audio to the speech-to-text service.
+3. Words come back as you speak and are typed into your app.
+4. In Enhanced mode, the final text is polished by the AI model the admins chose, then inserted.
+5. Admins use the dashboard to manage users, daily limits, languages and AI providers. They never need to touch code.
 
-## Prerequisites
+## Tech stack
 
-- Node 26 + npm, Rust stable (MSVC), VS 2022 Build Tools (C++), WebView2.
-- Deepgram API key; Groq API key (optional, enables Enhanced mode).
+| Part                 | Built with                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Desktop app          | Tauri 2, Rust (mic capture, global shortcut, typing, Windows Credential Manager), React 19, TypeScript, Tailwind CSS 4 |
+| API server           | Node.js 26, Fastify 5, WebSockets, TypeScript, Supabase client, jose (JWT checks)                                      |
+| Database and sign-in | Supabase: Postgres with row-level security, email one-time codes                                                       |
+| Admin dashboard      | React 19, React Router, Tailwind CSS 4, Vite                                                                           |
+| Marketing website    | Static HTML pages built with Vite and Tailwind CSS 4                                                                   |
+| Speech and AI        | Deepgram (speech-to-text); any OpenAI-compatible model for Enhanced mode                                               |
+| Hosting              | Render (API and static sites), UptimeRobot keep-alive                                                                  |
+| Quality              | Vitest, ESLint, Prettier, cargo test/clippy, gitleaks                                                                  |
 
-## 1. Server
+## Getting started
 
-Create `apps/server/.env` (never commit it) with these variables:
+### What you need
 
-| Variable                    | Required | Default              | Notes                                                                                                                                                                                                                                                                                          |
-| --------------------------- | -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SUPABASE_URL`              | yes      |                      | `https://<ref>.supabase.co`                                                                                                                                                                                                                                                                    |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes      |                      | Server only. Never in desktop/dashboard                                                                                                                                                                                                                                                        |
-| `ALLOW_STATIC_TOKEN`        | no       | `false`              | Dev only; refused in production                                                                                                                                                                                                                                                                |
-| `APP_API_TOKEN`             | if above |                      | Dev token, 24+ chars                                                                                                                                                                                                                                                                           |
-| `FREE_DAILY_MINUTES`        | no       | `30`                 | Fallback free quota if `app_config` is unreadable (admins set it in the dashboard)                                                                                                                                                                                                             |
-| `PRO_DAILY_MINUTES`         | no       | `600`                | Fallback pro quota, same as above                                                                                                                                                                                                                                                              |
-| `PROVIDER_KEYS_SECRET`      | no       | —                    | 32 random bytes, base64. Lets admins save provider API keys (encrypted) in dashboard **AI Providers**. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Never commit it; changing it makes saved keys unreadable (env keys are used until re-entered). |
-| `CORS_ORIGINS`              | no       | Tauri webview + Vite | Comma list of exact origins                                                                                                                                                                                                                                                                    |
-| `DEEPGRAM_API_KEY`          | yes      |                      |                                                                                                                                                                                                                                                                                                |
-| `DEEPGRAM_MODEL`            | no       | `nova-3`             |                                                                                                                                                                                                                                                                                                |
-| `GROQ_API_KEY`              | no       |                      | Empty = Enhanced mode disabled                                                                                                                                                                                                                                                                 |
-| `GROQ_MODEL`                | no       | `openai/gpt-oss-20b` |                                                                                                                                                                                                                                                                                                |
-| `HOST`                      | no       | `127.0.0.1`          | `0.0.0.0` on Render                                                                                                                                                                                                                                                                            |
-| `PORT`                      | no       | `3000`               |                                                                                                                                                                                                                                                                                                |
-| `TRUST_PROXY`               | no       | `false`              | `true` on Render (real client IPs)                                                                                                                                                                                                                                                             |
-| `RATE_LIMIT_MAX`            | no       | `60`                 | Per IP per minute                                                                                                                                                                                                                                                                              |
-| `MAX_SESSION_SECONDS`       | no       | `300`                | Hard cap per dictation                                                                                                                                                                                                                                                                         |
-| `LOG_LEVEL`                 | no       | `info`               | Transcript text is never logged                                                                                                                                                                                                                                                                |
+- Windows 10 or 11
+- Node.js 26 and npm
+- Rust (stable, MSVC), Visual Studio 2022 Build Tools (C++) and WebView2
+- A Supabase project and a Deepgram API key. An AI provider key, for example Groq, is optional and enables Enhanced mode.
 
-### Supabase setup (once)
-
-1. **Database:** run `supabase/migrations/20261214000000_profiles_and_usage.sql` in the Supabase SQL editor (or `supabase db push`). It creates `profiles` and `usage_events` with row-level security.
-2. **Email codes:** Authentication → Email Templates. In both **Magic Link** and **Confirm signup**, replace the link with the code, e.g. `<p>Your Voice code: {{ .Token }}</p>`. Otherwise users get a link instead of a code.
-3. **Keys:** Project Settings → API. The server needs the URL and the service role key (`apps/server/.env`). The desktop needs the URL and the publishable/anon key in `apps/desktop/.env.local`:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_PUBLISHABLE_KEY`
-4. **Admins** (for the dashboard): see the SQL comment at the end of the migration. Users must sign in again afterwards.
-
-For local development without Supabase sign-in, set `ALLOW_STATIC_TOKEN=true` + `APP_API_TOKEN` on the server and the same value as `VOICE_API_TOKEN` for the desktop. Generate a token in PowerShell:
+### 1. Install
 
 ```powershell
--join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
+git clone <this-repo>
+cd voice-desktop
+npm ci --ignore-scripts
 ```
 
-Run it:
+### 2. Set up the database
+
+In the Supabase **SQL Editor**, run each file in `supabase/migrations/` in name order. Then change the email templates to send a code; the steps are in the [project guide](docs/PROJECT_GUIDE.md#supabase-setup).
+
+### 3. Configure
+
+Create these files. They're git-ignored; never commit them. The variable names are listed in the [project guide](docs/PROJECT_GUIDE.md#environment-variables).
+
+- `apps/server/.env`: Supabase URL and service key, Deepgram key, and optionally an AI provider key
+- `apps/desktop/.env.local`: Supabase URL and publishable key
+- `apps/dashboard/.env.local`: API URL, Supabase URL and publishable key
+
+### 4. Run
+
+Start each part in its own terminal:
 
 ```powershell
 npm run dev:server
 ```
 
-Check: `http://127.0.0.1:3000/v1/health` returns `{"status":"ok","uptime":…,"version":…}` (liveness, used for keep-alive pings) and `/v1/health/ready` returns `{"status":"ready"}` (dependencies reachable, `503` otherwise).
-
-### Server layout
-
-```
-apps/server/src/
-  app.ts          composition root: plugins, then modules under /v1
-  server.ts       process entry, graceful shutdown
-  config/         validated environment
-  plugins/        cross-cutting, registered once (errors, security, websocket)
-  middleware/     route hooks (auth checks run before WebSocket upgrade)
-  modules/<name>/ feature folders: *.routes.ts -> *.service.ts -> clients
-  lib/            shared helpers (AppError, token compare)
-```
-
-Routes validate input and call services; services never touch request/reply; provider clients sit behind small interfaces so tests use fakes. Tests in `apps/server/test` mirror this layout.
-
-### Smoke test with real providers (no desktop needed)
-
-With the server running, from `apps/server` (makes paid Deepgram/Groq calls):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/make-sample.ps1
-```
-
-```powershell
-npx tsx --env-file=.env scripts/smoke.ts sample.wav natural
-```
-
-It prints partials, the final text, and time from stop to final.
-
-## 2. Desktop
-
-The Tauri CLI's native module is blocked by Windows Application Control on some machines, so
-these steps use Vite + cargo directly.
-
 ```powershell
 npm run dev -w apps/desktop
 ```
-
-In a second PowerShell window:
 
 ```powershell
 cd apps/desktop/src-tauri; cargo run
 ```
 
-Sign in with your email: Voice sends a one-time code (see Supabase setup). The session is kept in Windows Credential Manager, so you stay signed in. Dev without Supabase: set `$env:VOICE_API_TOKEN` to the server's `APP_API_TOKEN` before `cargo run` and leave the `VITE_SUPABASE_*` values unset.
-
-Server address: users can't change it. A release build uses `VOICE_SERVER_URL` set **when compiling** (e.g. `$env:VOICE_SERVER_URL = "https://your-server.onrender.com"` before `npx tauri build`); default `http://127.0.0.1:3000`. Debug builds also read it at runtime. Languages, Enhanced mode and limits are set by admins in the dashboard (**Settings**).
-
-Use it: focus any text field, press **Ctrl+Shift+Space**, speak, press again (or hold while
-speaking and release). Closing the window keeps it in the tray; quit from the tray icon.
-
-## 3. Admin dashboard
-
-A separate web app (`apps/dashboard`) for admins: overview (active users, minutes, error rate, 14-day charts), users (search, paging), and per-user detail (plan, enable/disable, 30-day usage). Only accounts with `app_metadata.role = "admin"` get data; everyone else gets 403 from the server.
-
-Create `apps/dashboard/.env.local`:
-
-- `VITE_API_URL` (default `http://127.0.0.1:3000`)
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
-
 ```powershell
 npm run dev:dashboard
 ```
 
-Open http://127.0.0.1:5173 and sign in with an admin email. The dashboard doesn't create accounts.
+```powershell
+npm run dev:landing
+```
 
-## 4. Deploy
+### 5. Use it
 
-Render Blueprint in `render.yaml` (API + dashboard). Step-by-step, including the UptimeRobot keep-alive: [docs/deploy.md](docs/deploy.md).
+1. Sign in to the desktop app with your email; you'll get a one-time code.
+2. Click into any text field, for example a new email.
+3. Press **Ctrl + Shift + Space**, speak, and press it again. You can also hold the shortcut while you talk and let go when you're done.
+4. Switch to **Enhanced** in the app to get polished text.
 
-## Checks
+To use the admin dashboard, make your account an admin; the SQL is in the [project guide](docs/PROJECT_GUIDE.md#making-an-admin).
+
+## Useful commands
 
 ```powershell
 npm run lint
+```
+
+```powershell
 npm run typecheck
+```
+
+```powershell
 npm test
+```
+
+```powershell
 cd apps/desktop/src-tauri; cargo test; cargo clippy -- -D warnings
 ```
 
-## Known limitations (MVP)
+## Documentation
 
-- Windows only so far. macOS needs Accessibility permission for paste; Linux Wayland may block
-  global shortcuts and synthetic input.
-- Auth is a shared app token, temporary until Supabase sign-in.
-- No Gemini fallback yet: if Groq fails, the raw transcript is inserted.
-- One server connection per dictation (pre-warmed socket is next).
-- Installer not built yet (needs the Tauri CLI; blocked by Application Control here).
+- **[Project guide](docs/PROJECT_GUIDE.md):** the whole product in detail, covering architecture, folders, every package and what it's for, the database, the API, security, configuration and deployment.
+- [Deploying to Render](docs/deploy.md)
+- [Plans and decisions](docs/plans/)
+
+## Status
+
+This is an early product. It's Windows-only for now and needs an internet connection. The Windows installer and macOS support are not done yet.
