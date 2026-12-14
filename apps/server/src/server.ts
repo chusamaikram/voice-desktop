@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { buildApp } from './app.js';
 import { EnvError, loadEnv } from './config/env.js';
 import { createServerSupabase, supabaseReachable } from './lib/supabase.js';
+import { createSupabaseAdminRepository } from './modules/admin/admin.repository.js';
 import { createSupabaseTokenVerifier } from './modules/auth/supabase-token.verifier.js';
 import { createGroqEnhancer } from './modules/enhance/providers/groq.js';
 import { createDeepgramFactory } from './modules/stt/deepgram.client.js';
@@ -45,6 +46,7 @@ async function main() {
     repos: {
       users: createSupabaseUsersRepository(db),
       usage: createSupabaseUsageRepository(db),
+      admin: createSupabaseAdminRepository(db),
     },
     limits: {
       free: { dailyMinutes: env.freeDailyMinutes },

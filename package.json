@@ -5,7 +5,8 @@
   "type": "module",
   "workspaces": [
     "apps/server",
-    "apps/desktop"
+    "apps/desktop",
+    "apps/dashboard"
   ],
   "scripts": {
     "dev:server": "npm run dev -w apps/server",
@@ -15,7 +16,8 @@
     "test": "npm run test --workspaces",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev:dashboard": "npm run dev -w apps/dashboard"
   },
   "devDependencies": {
     "eslint": "10.16.0",

@@ -1,6 +1,9 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { requireQuota } from './middleware/require-quota.js';
 import { requireUser } from './middleware/require-user.js';
+import type { AdminRepository } from './modules/admin/admin.repository.js';
+import adminRoutes from './modules/admin/admin.routes.js';
+import { createAdminService } from './modules/admin/admin.service.js';
 import type { TokenVerifier } from './modules/auth/auth.types.js';
 import type { Enhancer } from './modules/enhance/enhance.types.js';
 import healthRoutes from './modules/health/health.routes.js';
@@ -29,7 +32,7 @@ export type AppOptions = {
     /** Development only: a shared token accepted as a dev user. */
     staticToken?: string | null;
   };
-  repos: { users: UsersRepository; usage: UsageRepository };
+  repos: { users: UsersRepository; usage: UsageRepository; admin: AdminRepository };
   limits?: PlanLimits;
   corsOrigins?: string[];
   /** True behind a reverse proxy (Render) so req.ip is the real client. */
@@ -95,6 +98,16 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     active,
   });
   await app.register(meRoutes, { prefix: '/v1/me', authenticate, usage });
+  await app.register(adminRoutes, {
+    prefix: '/v1/admin',
+    authenticate,
+    service: createAdminService({
+      repo: opts.repos.admin,
+      usersRepo: opts.repos.users,
+      users,
+      usage,
+    }),
+  });
 
   return app;
 }

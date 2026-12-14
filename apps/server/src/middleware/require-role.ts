@@ -1,9 +1,12 @@
-import type { preHandlerAsyncHookHandler } from 'fastify';
+import type { preValidationAsyncHookHandler } from 'fastify';
 import { forbidden, unauthorized } from '../lib/errors.js';
 import type { Role } from '../modules/auth/auth.types.js';
 
-/** Use after requireUser. 403 unless the user's role (from app_metadata) matches. */
-export function requireRole(role: Role): preHandlerAsyncHookHandler {
+/**
+ * Use right after requireUser (also as preValidation), so non-admins get 403
+ * before any input is parsed. Role comes from app_metadata via the token.
+ */
+export function requireRole(role: Role): preValidationAsyncHookHandler {
   return async (req) => {
     if (!req.user) throw unauthorized();
     if (req.user.isDev || req.user.role !== role) throw forbidden();

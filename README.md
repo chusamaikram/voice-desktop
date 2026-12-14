@@ -116,6 +116,22 @@ Optional: `$env:VOICE_SERVER_URL = "https://your-server.onrender.com"` (default
 Use it: focus any text field, press **Ctrl+Shift+Space**, speak, press again (or hold while
 speaking and release). Closing the window keeps it in the tray; quit from the tray icon.
 
+## 3. Admin dashboard
+
+A separate web app (`apps/dashboard`) for admins: overview (active users, minutes, error rate, 14-day charts), users (search, paging), and per-user detail (plan, enable/disable, 30-day usage). Only accounts with `app_metadata.role = "admin"` get data; everyone else gets 403 from the server.
+
+Create `apps/dashboard/.env.local`:
+
+- `VITE_API_URL` (default `http://127.0.0.1:3000`)
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+```powershell
+npm run dev:dashboard
+```
+
+Open http://127.0.0.1:5173 and sign in with an admin email. The dashboard doesn't create accounts.
+
 ## Checks
 
 ```powershell
