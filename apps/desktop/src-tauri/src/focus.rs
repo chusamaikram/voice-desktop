@@ -30,11 +30,17 @@ pub fn show_no_activate(hwnd: isize) {
     imp::show_no_activate(hwnd)
 }
 
+/// Hides a window shown with `show_no_activate`. Needed because Tauri didn't
+/// see that show, still thinks the window is hidden, and skips its own hide().
+pub fn hide(hwnd: isize) {
+    imp::hide(hwnd)
+}
+
 #[cfg(windows)]
 mod imp {
     use std::ffi::c_void;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow, ShowWindow,
+        GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow, ShowWindow, SW_HIDE,
         SW_SHOWNOACTIVATE,
     };
 
@@ -69,6 +75,11 @@ mod imp {
         // SAFETY: hwnd comes from our own Tauri window.
         unsafe { ShowWindow(hwnd(h), SW_SHOWNOACTIVATE) };
     }
+
+    pub fn hide(h: isize) {
+        // SAFETY: hwnd comes from our own Tauri window.
+        unsafe { ShowWindow(hwnd(h), SW_HIDE) };
+    }
 }
 
 #[cfg(not(windows))]
@@ -83,4 +94,5 @@ mod imp {
         true
     }
     pub fn show_no_activate(_: isize) {}
+    pub fn hide(_: isize) {}
 }

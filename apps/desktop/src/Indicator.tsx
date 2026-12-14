@@ -7,13 +7,17 @@ import { formatElapsed, isCapturing, PHASE_LABEL } from './lib/format';
 import { barScale, emptyWave, pushLevel } from './lib/wave';
 import { EVENTS } from './types';
 
-/** Floating, non-focusable pill shown while dictating. */
+/**
+ * Floating, non-focusable pill. Rust shows it when dictation starts and hides
+ * it a moment after the result; the close button hides it sooner.
+ */
 export function Indicator() {
   const { phase, message, phaseSince } = useDictation();
   const [now, setNow] = useState(() => Date.now());
   const [levels, setLevels] = useState(emptyWave);
   const capturing = isCapturing(phase);
   const thinking = phase === 'finalizing' || phase === 'enhancing' || phase === 'inserting';
+  const cancellable = capturing || phase === 'finalizing' || phase === 'enhancing';
 
   useEffect(() => {
     if (!capturing) return;
@@ -67,15 +71,28 @@ export function Indicator() {
         ) : (
           <p className="min-w-0 flex-1 truncate text-xs text-white/90">{label}</p>
         )}
-        {(capturing || phase === 'finalizing' || phase === 'enhancing') && (
+        {cancellable ? (
           <button
             type="button"
-            title="Cancel"
+            title="Cancel dictation"
+            aria-label="Cancel dictation"
             onClick={() => void invoke('cancel_dictation')}
             className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full text-xs text-white/60 hover:bg-white/10 hover:text-white"
           >
             ✕
           </button>
+        ) : (
+          phase !== 'inserting' && (
+            <button
+              type="button"
+              title="Hide (comes back when you press the shortcut)"
+              aria-label="Hide"
+              onClick={() => void invoke('dismiss_indicator')}
+              className="grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full text-[10px] text-white/40 hover:bg-white/10 hover:text-white"
+            >
+              ✕
+            </button>
+          )
         )}
       </div>
     </div>
